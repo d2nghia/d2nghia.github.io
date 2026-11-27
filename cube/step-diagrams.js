@@ -175,35 +175,66 @@
     frames.push({ state: state, move: null, focus: mask() });
     return frames;
   }
-  function project(p) { return [100 + (p[0] - p[2]) * 82 / 3, 91 - p[1] * 94 / 3 + (p[0] + p[2]) * 34 / 3]; }
-  function point(face, col, row) {
-    var p = face === 'F' ? [col - 1, 1 - row, 1.5] : face === 'R' ? [1.5, 1 - row, 1 - col] : [col - 1, 1.5, row - 1];
-    return project(p);
+  /* The diagrams are drawn by hand rather than by the browser's 3D, so turning
+   * the cube happens here: spin about the upright axis, then tip towards the
+   * viewer. The two angles mean the same as they do on the live cube, and the
+   * default is the view the page has always used. */
+  var VIEW = { rx: -24, ry: -32 }, SCALE = 33;
+  var FACE_AXIS = { U: [1, 1], D: [1, -1], R: [0, 1], L: [0, -1], F: [2, 1], B: [2, -1] };
+  function turn(p, view) {
+    var rx = (view ? view.rx : VIEW.rx) * Math.PI / 180, ry = (view ? view.ry : VIEW.ry) * Math.PI / 180;
+    var cy = Math.cos(ry), sy = Math.sin(ry), cx = Math.cos(rx), sx = Math.sin(rx);
+    var x = p[0] * cy + p[2] * sy, z = p[2] * cy - p[0] * sy;
+    return [x, p[1] * cx + z * sx, z * cx - p[1] * sx];
   }
+  function project(p, view) {
+    var t = turn(p, view);
+    return [100 + t[0] * SCALE, 91 - t[1] * SCALE];
+  }
+  function normal(face) { var a = FACE_AXIS[face], out = [0, 0, 0]; out[a[0]] = a[1]; return out; }
+  /** Sides whose outward face is turned towards the viewer, so worth drawing. */
+  function facing(view) {
+    return ['U', 'D', 'F', 'B', 'R', 'L'].filter(function (face) { return turn(normal(face), view)[2] > 0.03; });
+  }
+  /** Where a sticker sits in space: its cubie, pushed out onto the face. */
+  function stickerAt(f) { var a = FACE_AXIS[f.face], p = f.pos.slice(); p[a[0]] = a[1] * 1.5; return p; }
   function pair(p) { return p.map(function (v) { return Number(v.toFixed(2)); }).join(','); }
-  function polygon(face, col, row, radius) {
-    return [[-radius, -radius], [radius, -radius], [radius, radius], [-radius, radius]].map(function (d) { return pair(point(face, col + d[0], row + d[1])); }).join(' ');
+  function inPlane(axis) { return [0, 1, 2].filter(function (a) { return a !== axis; }); }
+  function square(centre, axis, radius, view) {
+    var other = inPlane(axis);
+    return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(function (d) {
+      var p = centre.slice();
+      p[other[0]] += d[0] * radius; p[other[1]] += d[1] * radius;
+      return pair(project(p, view));
+    }).join(' ');
   }
   // Project the same model-space rotation tangents used by the live cube.
   function velocity(pos, axis, d) {
     return axis === 'x' ? [0, d * pos[2], -d * pos[1]] : axis === 'y' ? [-d * pos[2], 0, d * pos[0]] : [d * pos[1], -d * pos[0], 0];
   }
-  function cues(move) {
+  function cues(move, view) {
     var geo = GEO[move[0]], d = geo[2] * (move.endsWith("'") ? -1 : 1), out = [];
-    VISIBLE.forEach(function (face) {
+    facing(view).forEach(function (face) {
       var cells = L.FACELETS.filter(function (f) { return f.face === face && f.pos[AXIS[geo[0]]] === geo[1]; });
       if (cells.length === 3) {
-        var mid = cells[1], v = velocity(mid.pos, geo[0], d), a = project(mid.pos), b = project(mid.pos.map(function (n, i) { return n + v[i]; }));
+        var mid = cells[1], v = velocity(mid.pos, geo[0], d), a = project(mid.pos, view), b = project(mid.pos.map(function (n, i) { return n + v[i]; }), view);
         var direction = [b[0] - a[0], b[1] - a[1]], length = Math.hypot(direction[0], direction[1]);
-        var centre = point(face, mid.col, mid.row), unit = direction.map(function (n) { return n / length; });
+        var centre = project(stickerAt(mid), view), unit = direction.map(function (n) { return n / length; });
         var start = centre.map(function (n, i) { return n - unit[i] * 20; }), end = centre.map(function (n, i) { return n + unit[i] * 20; });
         out.push({ face: face, type: 'strip', cells: cells, tangent: direction, points: [start, end], path: 'M' + pair(start) + ' L' + pair(end) });
       } else if (face === move[0]) {
-        var points = [], sign = move.endsWith("'") ? -1 : 1;
-        for (var i = 0; i <= 16; i++) {
-          var angle = (-150 + sign * i * 260 / 16) * Math.PI / 180;
-          points.push(point(face, 1 + Math.cos(angle) * .95, 1 + Math.sin(angle) * .95));
+        // Round the face itself. Which way round is read off the real motion
+        // rather than assumed, so it holds for every side and every view.
+        var axis = FACE_AXIS[face][0], flat = inPlane(axis), hub = normal(face).map(function (n) { return n * 1.5; });
+        function ring(angle) {
+          var p = hub.slice();
+          p[flat[0]] += Math.cos(angle) * .95; p[flat[1]] += Math.sin(angle) * .95;
+          return p;
         }
+        var at = ring(0), step = velocity(at, geo[0], d), ahead = ring(.1);
+        var sign = (ahead[flat[0]] - at[flat[0]]) * step[flat[0]] + (ahead[flat[1]] - at[flat[1]]) * step[flat[1]] >= 0 ? 1 : -1;
+        var points = [];
+        for (var i = 0; i <= 16; i++) points.push(project(ring((-150 + sign * i * 260 / 16) * Math.PI / 180), view));
         out.push({ face: face, type: 'ring', points: points, path: points.map(function (p, n) { return (n ? ' L' : 'M') + pair(p); }).join('') });
       }
     }); return out;
@@ -214,18 +245,20 @@
     var head = [end, [end[0] - ux * 9 - uy * 6, end[1] - uy * 9 + ux * 6], [end[0] - ux * 9 + uy * 6, end[1] - uy * 9 - ux * 6]];
     return '<path d="' + path + '" class="diagram-arrow-shadow"/><path d="' + path + '" class="diagram-arrow"/>' + '<polygon points="' + head.map(pair).join(' ') + '" class="diagram-arrowhead"/>';
   }
-  function cubeSVG(state, move, mask, colours) {
+  function cubeSVG(state, move, mask, colours, view) {
     colours = colours || COLOURS;
-    var geo = move && GEO[move[0]], html = '<svg class="step-diagram" viewBox="0 0 200 186" aria-hidden="true" focusable="false">';
-    VISIBLE.forEach(function (face) {
-      html += '<polygon points="' + polygon(face, 1, 1, 1.5) + '" fill="#182231"/>';
+    var geo = move && GEO[move[0]], shown = facing(view);
+    var html = '<svg class="step-diagram" viewBox="0 0 200 186" aria-hidden="true" focusable="false">';
+    shown.forEach(function (face) {
+      var axis = FACE_AXIS[face][0];
+      html += '<polygon points="' + square(normal(face).map(function (n) { return n * 1.5; }), axis, 1.5, view) + '" fill="#182231"/>';
       L.FACELETS.forEach(function (f, i) {
         if (f.face !== face) return;
         var moving = geo && f.pos[AXIS[geo[0]]] === geo[1], fill = !mask || mask(f, i) ? colours[state[i]] : '#aab2bf';
-        html += '<polygon data-facelet="' + i + '" points="' + polygon(face, f.col, f.row, .455) + '" fill="' + fill + '"' + (moving ? ' stroke="#9bfff0" stroke-width="2.3"' : '') + (geo && !moving ? ' opacity=".4"' : '') + '/>';
+        html += '<polygon data-facelet="' + i + '" points="' + square(stickerAt(f), axis, .455, view) + '" fill="' + fill + '"' + (moving ? ' stroke="#9bfff0" stroke-width="2.3"' : '') + (geo && !moving ? ' opacity=".4"' : '') + '/>';
       });
     });
-    if (move) cues(move).forEach(function (cue) { html += arrow(cue.path, cue.points); });
+    if (move) cues(move, view).forEach(function (cue) { html += arrow(cue.path, cue.points); });
     return html + '</svg>';
   }
   function faceSVG(cells, colour) {
@@ -246,5 +279,5 @@
     }
     return cubeSVG(L.solvedState(), null, key === 'belt' ? function (f) { return f.face !== 'U' && f.row >= 1; } : key === 'cornerPlace' ? function (f) { return f.face === 'U' || f.row === 0; } : null, colours);
   }
-  return { STAGES: STAGES, COLOURS: COLOURS, NAMES: NAMES, HEX: HEX, schemeForCentres: schemeForCentres, schemeWithBase: schemeWithBase, encodeGuide: encodeGuide, decodeGuide: decodeGuide, assignCentre: assignCentre, orientation: orientation, quarterTurns: quarterTurns, lesson: lesson, cues: cues, project: project, cubeSVG: cubeSVG, faceSVG: faceSVG, goalSVG: goalSVG, watched: watched };
+  return { STAGES: STAGES, COLOURS: COLOURS, NAMES: NAMES, HEX: HEX, schemeForCentres: schemeForCentres, schemeWithBase: schemeWithBase, encodeGuide: encodeGuide, decodeGuide: decodeGuide, assignCentre: assignCentre, orientation: orientation, quarterTurns: quarterTurns, lesson: lesson, cues: cues, project: project, cubeSVG: cubeSVG, faceSVG: faceSVG, goalSVG: goalSVG, watched: watched, facing: facing };
 });

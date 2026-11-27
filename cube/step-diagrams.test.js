@@ -319,3 +319,58 @@ test('a repeated step shows the face filling up, not one lucky picture', () => {
   assert.equal((twoColours.match(/#00ff00/g) || []).length, 1);
   assert.equal((twoColours.match(/#aab2bf/g) || []).length, 4, 'the corners stay grey');
 });
+
+test('the pictures turn: which sides are drawn follows the angle, and the arrows follow with them', () => {
+  assert.deepEqual(G.facing().sort(), ['F', 'R', 'U'], 'the view the page opens on');
+  assert.deepEqual(G.facing({ rx: 24, ry: -32 }).sort(), ['D', 'F', 'R'], 'tipped up, the bottom comes into view');
+  assert.deepEqual(G.facing({ rx: -24, ry: 148 }).sort(), ['B', 'L', 'U'], 'turned right round, the far side');
+  for (const view of [undefined, { rx: 24, ry: -32 }, { rx: -70, ry: 115 }]) {
+    assert.ok(G.facing(view).length >= 2 && G.facing(view).length <= 3, 'never more than three sides at once');
+  }
+  // The cross is built underneath, so the bottom has to be reachable at all.
+  const under = G.cubeSVG(L.solvedState(), null, null, G.COLOURS, { rx: 24, ry: -32 });
+  const bottom = L.FACELETS.map((f, i) => f.face === 'D' ? i : -1).filter(i => i >= 0);
+  assert.ok(bottom.every(i => under.includes('data-facelet="' + i + '"')), 'every square of the bottom is drawn');
+
+  // Arrows are rebuilt for the view, and still run the way the stickers do.
+  for (const view of [undefined, { rx: 24, ry: -32 }, { rx: -40, ry: 70 }]) {
+    for (const face of L.FACE_ORDER) for (const suffix of ['', "'"]) {
+      const move = face + suffix, labels = Int8Array.from({ length: 54 }, (_, i) => i);
+      const after = L.applyMoves(labels, [move]);
+      for (const cue of G.cues(move, view)) {
+        assert.ok(G.facing(view).includes(cue.face), 'no arrow on a side that is not drawn');
+        assert.ok(cue.points.every(point => point.every(Number.isFinite)));
+        if (cue.type !== 'strip') continue;
+        const source = cue.cells[1], at = L.FACELETS.indexOf(source), dest = L.FACELETS[after.indexOf(at)];
+        const from = G.project(source.pos, view), to = G.project(dest.pos, view);
+        const run = [cue.points[1][0] - cue.points[0][0], cue.points[1][1] - cue.points[0][1]];
+        assert.ok(run[0] * (to[0] - from[0]) + run[1] * (to[1] - from[1]) > 0, move + ' on ' + cue.face);
+      }
+    }
+  }
+});
+
+test('the arrow round a turning face goes the way the face goes, on every side', () => {
+  // Compare which way round each runs about the middle of the face, rather than
+  // one local tangent: a 260 degree arc and a quarter turn are different lengths.
+  const sense = (centre, a, b) => Math.sign((a[0] - centre[0]) * (b[1] - centre[1]) - (a[1] - centre[1]) * (b[0] - centre[0]));
+  let seen = 0;
+  for (const view of [undefined, { rx: 24, ry: -32 }, { rx: -40, ry: 70 }]) {
+    for (const face of L.FACE_ORDER) for (const suffix of ['', "'"]) {
+      const move = face + suffix;
+      const ring = G.cues(move, view).find(cue => cue.type === 'ring');
+      if (!ring) continue;
+      seen++;
+      const middle = L.FACELETS.find(f => f.face === face && f.col === 1 && f.row === 1);
+      const hub = G.project(middle.pos, view);
+      const labels = Int8Array.from({ length: 54 }, (_, i) => i), after = L.applyMoves(labels, [move]);
+      const corner = L.FACELETS.findIndex(f => f.face === face && f.col === 0 && f.row === 0);
+      const turned = sense(hub, G.project(L.FACELETS[corner].pos, view), G.project(L.FACELETS[after.indexOf(corner)].pos, view));
+      // One short hop along the arc: a 260 degree sweep read as one angle flips sign.
+      const drawn = sense(hub, ring.points[0], ring.points[1]);
+      assert.notEqual(turned, 0, move + ': the corner has to visibly move');
+      assert.equal(drawn, turned, move + ' arrow runs backwards');
+    }
+  }
+  assert.ok(seen >= 6, 'several faces were actually checked, not none');
+});

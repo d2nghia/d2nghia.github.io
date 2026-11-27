@@ -37,6 +37,35 @@
   /** Every side has its centre colour: the cube in hand is described. */
   function painted() { return faces.every(function (face) { return !!centres[face]; }); }
   function diagram(markup, className) { var el = node('span', className); el.innerHTML = markup; return el; }
+  /* Let a drag turn a row of flat diagrams, the way the live cube turns. The
+   * cross is built on the bottom face, which no fixed viewpoint can show, so
+   * every picture in a step turns together and the child can look underneath.
+   * Angles run the same way round as on the capture page, and like it they
+   * never stop: the cube rolls right over. */
+  function spin(host, view, redraw) {
+    var from = null;
+    host.tabIndex = 0;
+    host.addEventListener('pointerdown', function (event) {
+      from = { x: event.clientX, y: event.clientY, rx: view.rx, ry: view.ry };
+      try { host.setPointerCapture(event.pointerId); } catch (e) { /* no pointer to capture */ }
+    });
+    host.addEventListener('pointermove', function (event) {
+      if (!from) return;
+      view.ry = from.ry + (event.clientX - from.x) * .6;
+      view.rx = from.rx - (event.clientY - from.y) * .6;
+      redraw();
+    });
+    ['pointerup', 'pointercancel'].forEach(function (name) {
+      host.addEventListener(name, function () { from = null; });
+    });
+    host.addEventListener('keydown', function (event) {
+      var nudge = { ArrowLeft: [0, -18], ArrowRight: [0, 18], ArrowUp: [18, 0], ArrowDown: [-18, 0] }[event.key];
+      if (!nudge || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();
+      view.rx += nudge[0]; view.ry += nudge[1];
+      redraw();
+    });
+  }
   function faceName(face) { return t('guide.face.' + face); }
   function turnToFace(face) {
     centreCube.lookFace(face, !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -324,19 +353,29 @@
         }); body.appendChild(patterns);
       }
       var cases = node('div', 'guide-cases'); cases.setAttribute('role', 'group'); cases.setAttribute('aria-label', t('guide.case'));
-      var strip = node('ol', 'guide-sequence'); strip.setAttribute('aria-label', t('guide.sequence'));
+      var strip = node('ol', 'guide-sequence'); strip.setAttribute('aria-label', t('guide.sequence') + ' · ' + t('guide.spin'));
       var help = node('details', 'guide-help'); help.appendChild(node('summary', '', t('guide.help'))); help.appendChild(node('p', '', t('steps.' + stage.key + '.note')));
       var caseNote = node('p'); help.appendChild(caseNote); var notation = node('code'); help.appendChild(notation);
+      var view = { rx: -24, ry: -32 }, drawn = [];
+      function repaint() {
+        drawn.forEach(function (shot) {
+          shot.el.innerHTML = G.cubeSVG(shot.frame.state, shot.frame.move, shot.frame.focus, colourScheme.colours, view);
+        });
+      }
+      spin(strip, view, repaint);
       function choose(recipe) {
         selected[stage.key] = recipe.id;
         Array.prototype.forEach.call(cases.children, function (button) { button.setAttribute('aria-pressed', String(button.dataset.case === recipe.id)); });
-        strip.innerHTML = '';
+        strip.innerHTML = ''; drawn = [];
         G.lesson(recipe, stage.focus).forEach(function (frame, n) {
           var item = node('li', 'guide-frame' + (frame.move ? '' : ' is-result'));
-          item.appendChild(diagram(G.cubeSVG(frame.state, frame.move, frame.focus, colourScheme.colours), 'guide-cube'));
+          var picture = diagram('', 'guide-cube');
+          drawn.push({ el: picture, frame: frame });
+          item.appendChild(picture);
           item.appendChild(node('span', 'guide-frame-label', frame.move ? String(n + 1) : t('guide.result')));
           if (frame.move) item.appendChild(node('span', 'sr-only', t('move.' + frame.move))); strip.appendChild(item);
         });
+        repaint();
         caseNote.textContent = t('steps.' + stage.key + '.' + recipe.id + '.note'); notation.textContent = recipe.alg;
       }
       stage.recipes.forEach(function (recipe) {
@@ -345,6 +384,7 @@
       });
       if (stage.recipes.length > 1) body.appendChild(cases);
       body.appendChild(strip);
+      body.appendChild(node('p', 'small center guide-spin-hint', t('guide.spin')));
       // One go is not the step. Show the same move doing its work four times, so
       // what sticks is the loop and not a single lucky picture.
       if (stage.repeat) {
