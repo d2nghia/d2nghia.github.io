@@ -331,9 +331,9 @@
         selected[stage.key] = recipe.id;
         Array.prototype.forEach.call(cases.children, function (button) { button.setAttribute('aria-pressed', String(button.dataset.case === recipe.id)); });
         strip.innerHTML = '';
-        G.lesson(recipe).forEach(function (frame, n) {
+        G.lesson(recipe, stage.focus).forEach(function (frame, n) {
           var item = node('li', 'guide-frame' + (frame.move ? '' : ' is-result'));
-          item.appendChild(diagram(G.cubeSVG(frame.state, frame.move, G.focusMask(stage.focus), colourScheme.colours), 'guide-cube'));
+          item.appendChild(diagram(G.cubeSVG(frame.state, frame.move, frame.focus, colourScheme.colours), 'guide-cube'));
           item.appendChild(node('span', 'guide-frame-label', frame.move ? String(n + 1) : t('guide.result')));
           if (frame.move) item.appendChild(node('span', 'sr-only', t('move.' + frame.move))); strip.appendChild(item);
         });

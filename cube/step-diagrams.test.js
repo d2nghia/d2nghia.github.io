@@ -285,20 +285,28 @@ test("the cross is taught as two jobs, and a step's last picture is not a solved
     'turning the bottom layer slides finished arms off their centres');
 
   // The daisy lifts a piece out of a finished cube; the cross puts one back.
-  const daisy = G.lesson(G.STAGES[0].recipes[0]), petal = G.lesson(cross.recipes[0]);
+  const daisy = G.lesson(G.STAGES[0].recipes[0], G.STAGES[0].focus), petal = G.lesson(cross.recipes[0], cross.focus);
   assert.deepEqual(Array.from(daisy[0].state), Array.from(L.solvedState()));
   assert.deepEqual(Array.from(petal[petal.length - 1].state), Array.from(L.solvedState()));
   assert.deepEqual(Array.from(daisy[daisy.length - 1].state), Array.from(petal[0].state),
     'the daisy ends exactly where dropping a petal begins');
 
-  // Greying out everything else is what keeps the last frame honest.
-  const mask = G.focusMask('cross');
-  assert.ok(mask, 'the cross cards have a focus');
-  const shown = L.FACELETS.filter(mask);
-  assert.ok(shown.every(f => f.face === 'U' || (f.face === 'F' && f.col === 1) || (f.col === 1 && f.row === 1)));
-  assert.ok(shown.length < L.FACELETS.filter(f => ['U', 'R', 'F'].includes(f.face)).length,
-    'less than the whole of what is drawn');
-  assert.equal(G.focusMask('belt'), null, 'a step with no focus yet is drawn whole');
+  // Every frame shows the watched piece and the centres, and nothing else: any
+  // other sticker left in colour is the solved cube underneath showing through.
+  const follow = G.watched('cross');
+  assert.equal(follow.length, 2, 'the cross follows one edge, which has two stickers');
+  for (const frames of [daisy, petal]) for (const frame of frames) {
+    const lit = L.FACELETS.filter((f, i) => frame.focus(f, i));
+    const centres = lit.filter(f => f.col === 1 && f.row === 1);
+    assert.equal(centres.length, 6, 'the centres are always there to match against');
+    assert.equal(lit.length - centres.length, 2, 'and the two stickers of the piece being moved');
+  }
+  const first = L.FACELETS.filter((f, i) => petal[0].focus(f, i) && f.face === 'F' && f.col === 1 && f.row === 2);
+  assert.equal(first.length, 0, 'the slot it is about to drop into is empty until it lands');
+  const last = L.FACELETS.filter((f, i) => petal.at(-1).focus(f, i) && f.face === 'U');
+  assert.deepEqual(last.map(f => f.col + ',' + f.row), ['1,1'], 'and the top is bare once it has gone');
+  assert.equal(G.lesson(G.STAGES[2].recipes[0], G.STAGES[2].focus)[0].focus, null,
+    'a step with no watched piece yet is drawn whole');
 });
 
 test('a repeated step shows the face filling up, not one lucky picture', () => {

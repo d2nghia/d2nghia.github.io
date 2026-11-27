@@ -138,15 +138,42 @@
   function quarterTurns(alg) {
     return L.parse(alg).reduce(function (out, move) { return out.concat(move.endsWith('2') ? [move[0], move[0]] : [move]); }, []);
   }
+  /* Which cubie a step is about, by where it belongs in model space. Every
+   * frame is cut from a solved cube, so any sticker left showing that is not
+   * part of this piece is the solved cube underneath coming through, and reads
+   * as a face the child has somehow already finished. Only the watched piece,
+   * wherever the turns have carried it to, and the centres it has to match. */
+  var WATCH = { cross: [[0, -1, 1]] };
+  function watched(focus) {
+    var spots = WATCH[focus] || [];
+    return L.FACELETS.reduce(function (out, f, i) {
+      if (spots.some(function (spot) { return String(spot) === String(f.pos); })) out.push(i);
+      return out;
+    }, []);
+  }
   /* Frames for one recipe. The cube is normally turned backwards through the
    * moves first, so the last frame is the piece arriving where it belongs. A
    * forward recipe starts from the finished cube and lifts a piece out of it,
-   * which is what gathering the daisy looks like. */
-  function lesson(recipe) {
-    var moves = quarterTurns(recipe.alg), frames = [];
-    var state = recipe.forward ? L.solvedState() : L.applyMoves(L.solvedState(), L.inverse(moves));
-    moves.forEach(function (move) { frames.push({ state: state, move: move }); state = L.applyMoves(state, [move]); });
-    frames.push({ state: state, move: null }); return frames;
+   * which is what gathering the daisy looks like. Each frame carries the mask
+   * that keeps it honest, following the watched piece as it travels. */
+  function lesson(recipe, focus) {
+    var moves = quarterTurns(recipe.alg), frames = [], follow = watched(focus);
+    var back = recipe.forward ? [] : L.inverse(moves);
+    var state = L.applyMoves(L.solvedState(), back);
+    var labels = L.applyMoves(Int8Array.from({ length: 54 }, function (_, i) { return i; }), back);
+    function mask() {
+      if (!follow.length) return null;
+      var here = {};
+      labels.forEach(function (label, at) { if (follow.indexOf(label) >= 0) here[at] = true; });
+      return function (f, i) { return !!here[i] || (f.col === 1 && f.row === 1); };
+    }
+    moves.forEach(function (move) {
+      frames.push({ state: state, move: move, focus: mask() });
+      state = L.applyMoves(state, [move]);
+      labels = L.applyMoves(labels, [move]);
+    });
+    frames.push({ state: state, move: null, focus: mask() });
+    return frames;
   }
   function project(p) { return [100 + (p[0] - p[2]) * 82 / 3, 91 - p[1] * 94 / 3 + (p[0] + p[2]) * 34 / 3]; }
   function point(face, col, row) {
@@ -187,12 +214,6 @@
     var head = [end, [end[0] - ux * 9 - uy * 6, end[1] - uy * 9 + ux * 6], [end[0] - ux * 9 + uy * 6, end[1] - uy * 9 - ux * 6]];
     return '<path d="' + path + '" class="diagram-arrow-shadow"/><path d="' + path + '" class="diagram-arrow"/>' + '<polygon points="' + head.map(pair).join(' ') + '" class="diagram-arrowhead"/>';
   }
-  /* What each step is about, so the rest of the cube can be greyed out. A
-   * frame that shows a solved cube teaches that cubes solve themselves. */
-  var FOCUS = {
-    cross: function (f) { return (f.col === 1 && f.row === 1) || f.face === 'U' || (f.face === 'F' && f.col === 1); }
-  };
-  function focusMask(key) { return FOCUS[key] || null; }
   function cubeSVG(state, move, mask, colours) {
     colours = colours || COLOURS;
     var geo = move && GEO[move[0]], html = '<svg class="step-diagram" viewBox="0 0 200 186" aria-hidden="true" focusable="false">';
@@ -200,7 +221,7 @@
       html += '<polygon points="' + polygon(face, 1, 1, 1.5) + '" fill="#182231"/>';
       L.FACELETS.forEach(function (f, i) {
         if (f.face !== face) return;
-        var moving = geo && f.pos[AXIS[geo[0]]] === geo[1], fill = !mask || mask(f) ? colours[state[i]] : '#aab2bf';
+        var moving = geo && f.pos[AXIS[geo[0]]] === geo[1], fill = !mask || mask(f, i) ? colours[state[i]] : '#aab2bf';
         html += '<polygon data-facelet="' + i + '" points="' + polygon(face, f.col, f.row, .455) + '" fill="' + fill + '"' + (moving ? ' stroke="#9bfff0" stroke-width="2.3"' : '') + (geo && !moving ? ' opacity=".4"' : '') + '/>';
       });
     });
@@ -225,5 +246,5 @@
     }
     return cubeSVG(L.solvedState(), null, key === 'belt' ? function (f) { return f.face !== 'U' && f.row >= 1; } : key === 'cornerPlace' ? function (f) { return f.face === 'U' || f.row === 0; } : null, colours);
   }
-  return { STAGES: STAGES, COLOURS: COLOURS, NAMES: NAMES, HEX: HEX, schemeForCentres: schemeForCentres, schemeWithBase: schemeWithBase, encodeGuide: encodeGuide, decodeGuide: decodeGuide, assignCentre: assignCentre, orientation: orientation, quarterTurns: quarterTurns, lesson: lesson, cues: cues, project: project, cubeSVG: cubeSVG, faceSVG: faceSVG, goalSVG: goalSVG, focusMask: focusMask };
+  return { STAGES: STAGES, COLOURS: COLOURS, NAMES: NAMES, HEX: HEX, schemeForCentres: schemeForCentres, schemeWithBase: schemeWithBase, encodeGuide: encodeGuide, decodeGuide: decodeGuide, assignCentre: assignCentre, orientation: orientation, quarterTurns: quarterTurns, lesson: lesson, cues: cues, project: project, cubeSVG: cubeSVG, faceSVG: faceSVG, goalSVG: goalSVG, watched: watched };
 });
