@@ -4,11 +4,14 @@ const L = require('./solver.js');
 const G = require('./step-diagrams.js');
 
 test('every manual example has legal, consecutive quarter-turn pictures and reaches its goal', () => {
-  assert.equal(G.STAGES.length, 7);
+  assert.equal(G.STAGES.length, 8);
   for (const stage of G.STAGES) for (const recipe of stage.recipes) {
     const frames = G.lesson(recipe), moves = G.quarterTurns(recipe.alg);
     assert.equal(frames.length, moves.length + 1);
-    assert.deepEqual(frames[0].state, L.applyMoves(L.solvedState(), L.inverse(L.parse(recipe.alg))));
+    // A normal recipe ends on the finished cube; a forward one starts there and
+    // lifts a piece out, which is how gathering the daisy is shown.
+    const start = recipe.forward ? L.solvedState() : L.applyMoves(L.solvedState(), L.inverse(L.parse(recipe.alg)));
+    assert.deepEqual(frames[0].state, start);
     for (let i = 0; i < moves.length; i++) {
       assert.match(frames[i].move, /^[URFDLB]'?$/);
       assert.equal(L.validate(frames[i].state).ok, true);
@@ -16,7 +19,7 @@ test('every manual example has legal, consecutive quarter-turn pictures and reac
       assert.notEqual(frames[i].state, frames[i + 1].state, 'Frames must own separate states');
     }
     assert.equal(frames.at(-1).move, null);
-    assert.equal(L.isSolved(frames.at(-1).state), true);
+    assert.equal(L.isSolved(frames.at(-1).state), !recipe.forward);
   }
   const double = G.lesson(G.STAGES[0].recipes[0]);
   assert.deepEqual(double.map(f => f.move), ['F', 'F', null]);
@@ -53,13 +56,13 @@ test('the guide packs its whole state into a handful of characters, and rejects 
   assert.deepEqual(G.decodeGuide(code), full);
   // Every state a child can be in survives the trip there and back.
   for (const base of [null, ...G.NAMES]) {
-    for (let step = 0; step <= 9; step++) {
+    for (let step = 0; step <= 10; step++) {
       const state = { centres, base, open: step ? [step] : [], step };
       assert.deepEqual(G.decodeGuide(G.encodeGuide(state)) || { centres: {}, base: null, open: [], step: 0 }, state);
     }
   }
-  const everyStepOpen = { centres, base: 'red', open: [1, 2, 3, 4, 5, 6, 7, 8, 9], step: 9 };
-  assert.deepEqual(G.decodeGuide(G.encodeGuide(everyStepOpen)), everyStepOpen, 'all nine open is still a link');
+  const everyStepOpen = { centres, base: 'red', open: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], step: 10 };
+  assert.deepEqual(G.decodeGuide(G.encodeGuide(everyStepOpen)), everyStepOpen, 'all ten open is still a link');
   const half = { centres: { U: 'blue', F: 'green' }, base: null, open: [1], step: 1 };
   assert.deepEqual(G.decodeGuide(G.encodeGuide(half)), half, 'a half-painted cube travels too');
   assert.equal(G.encodeGuide({ centres: {}, base: null, open: [], step: 0 }), '', 'an untouched page needs no link');
@@ -270,4 +273,41 @@ test('custom opposite colours appear in the goal images and every visible centre
   }
   assert.equal([...G.goalSVG('cross', scheme.colours).matchAll(/fill="#1769d6"/g)].length, 5);
   assert.equal([...G.goalSVG('yellowCross', scheme.colours).matchAll(/fill="#e1372b"/g)].length, 5);
+});
+
+test("the cross is taught as two jobs, and a step's last picture is not a solved cube", () => {
+  const keys = G.STAGES.map(stage => stage.key);
+  assert.deepEqual(keys.slice(0, 2), ['daisy', 'cross'], 'gathering the petals comes before dropping them');
+  const cross = G.STAGES[1];
+  assert.equal(cross.recipes.length, 1, 'one move to remember, not a list of cases');
+  assert.equal(cross.repeat, 4, 'and it is done once per edge');
+  assert.ok(!G.STAGES.some(stage => stage.recipes.some(recipe => recipe.alg === 'D')),
+    'turning the bottom layer slides finished arms off their centres');
+
+  // The daisy lifts a piece out of a finished cube; the cross puts one back.
+  const daisy = G.lesson(G.STAGES[0].recipes[0]), petal = G.lesson(cross.recipes[0]);
+  assert.deepEqual(Array.from(daisy[0].state), Array.from(L.solvedState()));
+  assert.deepEqual(Array.from(petal[petal.length - 1].state), Array.from(L.solvedState()));
+  assert.deepEqual(Array.from(daisy[daisy.length - 1].state), Array.from(petal[0].state),
+    'the daisy ends exactly where dropping a petal begins');
+
+  // Greying out everything else is what keeps the last frame honest.
+  const mask = G.focusMask('cross');
+  assert.ok(mask, 'the cross cards have a focus');
+  const shown = L.FACELETS.filter(mask);
+  assert.ok(shown.every(f => f.face === 'U' || (f.face === 'F' && f.col === 1) || (f.col === 1 && f.row === 1)));
+  assert.ok(shown.length < L.FACELETS.filter(f => ['U', 'R', 'F'].includes(f.face)).length,
+    'less than the whole of what is drawn');
+  assert.equal(G.focusMask('belt'), null, 'a step with no focus yet is drawn whole');
+});
+
+test('a repeated step shows the face filling up, not one lucky picture', () => {
+  const daisyGoal = G.goalSVG('daisy', G.COLOURS);
+  assert.ok(daisyGoal.includes(G.COLOURS[0]), 'the top colour sits in the middle of the daisy');
+  assert.ok(daisyGoal.includes(G.COLOURS[3]), 'with four petals of the starting colour');
+  // A cell may now carry its own colour, so one face can show two.
+  const twoColours = G.faceSVG([false, '#ff0000', false, '#ff0000', '#00ff00', '#ff0000', false, '#ff0000', false]);
+  assert.equal((twoColours.match(/#ff0000/g) || []).length, 4);
+  assert.equal((twoColours.match(/#00ff00/g) || []).length, 1);
+  assert.equal((twoColours.match(/#aab2bf/g) || []).length, 4, 'the corners stay grey');
 });

@@ -689,6 +689,7 @@ body.is-starting .wrap {
 .guide-help p { margin-top: 10px; }
 .guide-help code { display: block; margin-top: 12px; overflow-wrap: anywhere; }
 .guide-next { display: block; margin-top: 14px; margin-left: auto; color: #007585; }
+.guide-repeat-line { margin: 14px 0 0; font-weight: 600; font-size: .92rem; }
 .guide-patterns { display: flex; align-items: center; gap: 8px; margin-block: 10px 18px; }
 .guide-pattern { width: 54px; display: grid; gap: 5px; text-align: center; }
 .guide-pattern small { font-size: .65rem; color: var(--muted); }

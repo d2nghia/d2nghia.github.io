@@ -295,6 +295,15 @@
     }, { rootMargin: '-72px 0px -55% 0px' });
     return function (card) { observer.observe(card); };
   }
+  /** The face a repeated step fills in, with `done` of its four pieces in place.
+   *  The daisy gathers petals on the top face, the cross lays them on the base. */
+  function repeatCells(stage, done) {
+    var arms = [7, 5, 1, 3].slice(0, done), base = colourScheme.colours[3];
+    return Array.from({ length: 9 }, function (_, i) {
+      if (i === 4) return stage.key === 'daisy' ? colourScheme.colours[0] : base;
+      return arms.indexOf(i) >= 0 ? base : false;
+    });
+  }
   /** @param index its place among the solving stages; @param number what the child sees */
   function buildStage(stage, index, number) {
     var card = node('details', 'stage-card guide-stage'); card.id = 'step-' + stage.key;
@@ -324,7 +333,7 @@
         strip.innerHTML = '';
         G.lesson(recipe).forEach(function (frame, n) {
           var item = node('li', 'guide-frame' + (frame.move ? '' : ' is-result'));
-          item.appendChild(diagram(G.cubeSVG(frame.state, frame.move, null, colourScheme.colours), 'guide-cube'));
+          item.appendChild(diagram(G.cubeSVG(frame.state, frame.move, G.focusMask(stage.focus), colourScheme.colours), 'guide-cube'));
           item.appendChild(node('span', 'guide-frame-label', frame.move ? String(n + 1) : t('guide.result')));
           if (frame.move) item.appendChild(node('span', 'sr-only', t('move.' + frame.move))); strip.appendChild(item);
         });
@@ -335,7 +344,21 @@
         button.onclick = function () { choose(recipe); }; cases.appendChild(button);
       });
       if (stage.recipes.length > 1) body.appendChild(cases);
-      body.appendChild(strip); body.appendChild(help);
+      body.appendChild(strip);
+      // One go is not the step. Show the same move doing its work four times, so
+      // what sticks is the loop and not a single lucky picture.
+      if (stage.repeat) {
+        body.appendChild(node('p', 'guide-repeat-line', t('guide.repeat', { n: stage.repeat })));
+        var fill = node('div', 'guide-patterns');
+        for (var done = 1; done <= stage.repeat; done++) {
+          var chip = diagram(G.faceSVG(repeatCells(stage, done)), 'guide-pattern');
+          chip.appendChild(node('small', '', done + ' / ' + stage.repeat));
+          if (done > 1) fill.appendChild(node('span', 'guide-pattern-next', '→'));
+          fill.appendChild(chip);
+        }
+        body.appendChild(fill);
+      }
+      body.appendChild(help);
       if (index < G.STAGES.length - 1) {
         var next = node('button', 'linkish guide-next', t('guide.next', { n: number + 1 })); next.type = 'button';
         next.onclick = function () { showStage(G.STAGES[index + 1].key); }; body.appendChild(next);

@@ -57,13 +57,13 @@
    *
    * Everything worth keeping is small: six faces each hold one of six colours
    * or none (7 values), the colour being solved first is one of the six or
-   * none, which steps are open is nine bits, and the step on screen is one of
-   * nine or none. That is one number, 7^6 * 7 * 512 * 10 at the very most,
+   * none, which steps are open is ten bits, and the step on screen is one of
+   * ten or none. That is one number, 7^6 * 7 * 1024 * 11 at the very most,
    * which is seven characters of base 36. No version marker and no checksum: a
    * link that does not decode cleanly is simply ignored, and the page opens at
    * step 1.
    */
-  var STEPS = 9;
+  var STEPS = 10;
   function encodeGuide(state) {
     var digits = L.FACE_ORDER.map(function (face) {
       var at = NAMES.indexOf((state.centres || {})[face]);
@@ -75,17 +75,17 @@
       return step > 0 && step <= STEPS ? bits | (1 << (step - 1)) : bits;
     }, 0);
     var step = state.step > 0 && state.step <= STEPS ? state.step : 0;
-    var number = ((code * 7 + base) * 512 + open) * 10 + step;
+    var number = ((code * 7 + base) * 1024 + open) * 11 + step;
     return number ? number.toString(36) : '';
   }
   function decodeGuide(text) {
     if (!/^[0-9a-z]{1,8}$/.test(text || '')) return null;
     var number = parseInt(text, 36);
-    if (!(number >= 0) || number >= Math.pow(7, 6) * 7 * 512 * 10) return null;
-    var step = number % 10;
-    var bits = Math.floor(number / 10) % 512;
-    var base = Math.floor(number / 5120) % 7;
-    var code = Math.floor(number / 35840), centres = {}, seen = [], open = [];
+    if (!(number >= 0) || number >= Math.pow(7, 6) * 7 * 1024 * 11) return null;
+    var step = number % 11;
+    var bits = Math.floor(number / 11) % 1024;
+    var base = Math.floor(number / 11264) % 7;
+    var code = Math.floor(number / 78848), centres = {}, seen = [], open = [];
     for (var bit = 0; bit < STEPS; bit++) if (bits & (1 << bit)) open.push(bit + 1);
     for (var i = 0; i < 6; i++) {
       var digit = code % 7;
@@ -124,7 +124,10 @@
   var GEO = { U: ['y', 1, 1], D: ['y', -1, -1], R: ['x', 1, 1], L: ['x', -1, -1], F: ['z', 1, 1], B: ['z', -1, -1] };
   var AXIS = { x: 0, y: 1, z: 2 }, VISIBLE = ['F', 'R', 'U'];
   var STAGES = [
-    { key: 'cross', recipes: [{ id: 'petal', alg: 'F2' }, { id: 'gap', alg: 'D' }] },
+    // Two cards, because making the cross is two different jobs: gather the
+    // edges on top where they can be seen, then drop them in one at a time.
+    { key: 'daisy', focus: 'cross', repeat: 4, recipes: [{ id: 'lift', alg: 'F2', forward: true }] },
+    { key: 'cross', focus: 'cross', repeat: 4, recipes: [{ id: 'petal', alg: 'F2' }] },
     { key: 'corners', recipes: [{ id: 'right', alg: "R U R'" }, { id: 'front', alg: "F' U' F" }, { id: 'top', alg: "R U2 R' U' R U R'" }] },
     { key: 'belt', recipes: [{ id: 'right', alg: "U R U' R' U' F' U F" }, { id: 'left', alg: "U' L' U L U F U' F'" }] },
     { key: 'yellowCross', recipes: [{ id: 'cross', alg: "F R U R' U' F'" }] },
@@ -135,8 +138,13 @@
   function quarterTurns(alg) {
     return L.parse(alg).reduce(function (out, move) { return out.concat(move.endsWith('2') ? [move[0], move[0]] : [move]); }, []);
   }
+  /* Frames for one recipe. The cube is normally turned backwards through the
+   * moves first, so the last frame is the piece arriving where it belongs. A
+   * forward recipe starts from the finished cube and lifts a piece out of it,
+   * which is what gathering the daisy looks like. */
   function lesson(recipe) {
-    var moves = quarterTurns(recipe.alg), state = L.applyMoves(L.solvedState(), L.inverse(moves)), frames = [];
+    var moves = quarterTurns(recipe.alg), frames = [];
+    var state = recipe.forward ? L.solvedState() : L.applyMoves(L.solvedState(), L.inverse(moves));
     moves.forEach(function (move) { frames.push({ state: state, move: move }); state = L.applyMoves(state, [move]); });
     frames.push({ state: state, move: null }); return frames;
   }
@@ -179,6 +187,12 @@
     var head = [end, [end[0] - ux * 9 - uy * 6, end[1] - uy * 9 + ux * 6], [end[0] - ux * 9 + uy * 6, end[1] - uy * 9 - ux * 6]];
     return '<path d="' + path + '" class="diagram-arrow-shadow"/><path d="' + path + '" class="diagram-arrow"/>' + '<polygon points="' + head.map(pair).join(' ') + '" class="diagram-arrowhead"/>';
   }
+  /* What each step is about, so the rest of the cube can be greyed out. A
+   * frame that shows a solved cube teaches that cubes solve themselves. */
+  var FOCUS = {
+    cross: function (f) { return (f.col === 1 && f.row === 1) || f.face === 'U' || (f.face === 'F' && f.col === 1); }
+  };
+  function focusMask(key) { return FOCUS[key] || null; }
   function cubeSVG(state, move, mask, colours) {
     colours = colours || COLOURS;
     var geo = move && GEO[move[0]], html = '<svg class="step-diagram" viewBox="0 0 200 186" aria-hidden="true" focusable="false">';
@@ -195,16 +209,21 @@
   }
   function faceSVG(cells, colour) {
     var out = '<svg class="face-diagram" viewBox="0 0 66 66" aria-hidden="true" focusable="false">';
-    cells.forEach(function (on, i) { out += '<rect x="' + (i % 3 * 22 + 1) + '" y="' + (Math.floor(i / 3) * 22 + 1) + '" width="20" height="20" rx="3" fill="' + (on ? colour : '#aab2bf') + '" stroke="#586273" stroke-width=".6"/>'; });
+    // A cell is true for the step's own colour, false for grey, or a colour of
+    // its own where one face shows two - a daisy is petals round a centre.
+    cells.forEach(function (on, i) { out += '<rect x="' + (i % 3 * 22 + 1) + '" y="' + (Math.floor(i / 3) * 22 + 1) + '" width="20" height="20" rx="3" fill="' + (typeof on === 'string' ? on : on ? colour : '#aab2bf') + '" stroke="#586273" stroke-width=".6"/>'; });
     return out + '</svg>';
   }
   function goalSVG(key, colours) {
     colours = colours || COLOURS;
+    if (key === 'daisy') {
+      return faceSVG([false, colours[3], false, colours[3], colours[0], colours[3], false, colours[3], false]);
+    }
     if (key === 'cross' || key === 'corners' || key === 'yellowCross' || key === 'yellowFace') {
       var cross = key === 'cross' || key === 'yellowCross';
       return faceSVG(Array.from({ length: 9 }, function (_, i) { return !cross || [1, 3, 4, 5, 7].indexOf(i) >= 0; }), key === 'cross' || key === 'corners' ? colours[3] : colours[0]);
     }
     return cubeSVG(L.solvedState(), null, key === 'belt' ? function (f) { return f.face !== 'U' && f.row >= 1; } : key === 'cornerPlace' ? function (f) { return f.face === 'U' || f.row === 0; } : null, colours);
   }
-  return { STAGES: STAGES, COLOURS: COLOURS, NAMES: NAMES, HEX: HEX, schemeForCentres: schemeForCentres, schemeWithBase: schemeWithBase, encodeGuide: encodeGuide, decodeGuide: decodeGuide, assignCentre: assignCentre, orientation: orientation, quarterTurns: quarterTurns, lesson: lesson, cues: cues, project: project, cubeSVG: cubeSVG, faceSVG: faceSVG, goalSVG: goalSVG };
+  return { STAGES: STAGES, COLOURS: COLOURS, NAMES: NAMES, HEX: HEX, schemeForCentres: schemeForCentres, schemeWithBase: schemeWithBase, encodeGuide: encodeGuide, decodeGuide: decodeGuide, assignCentre: assignCentre, orientation: orientation, quarterTurns: quarterTurns, lesson: lesson, cues: cues, project: project, cubeSVG: cubeSVG, faceSVG: faceSVG, goalSVG: goalSVG, focusMask: focusMask };
 });
