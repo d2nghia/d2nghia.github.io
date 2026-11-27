@@ -543,6 +543,10 @@
       try { surface.setPointerCapture(e.pointerId); } catch (err) { /* synthetic events */ }
     }
 
+    // Right-dragging is how the cube is spun, and a long press on a touch
+    // screen is a drag that has not moved yet. Neither should bring up the
+    // browser's own menu over the cube.
+    surface.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     surface.addEventListener('pointerdown', function (e) {
       if (e.target.closest('.cam-dock')) return;
       var mouse = e.pointerType === 'mouse';

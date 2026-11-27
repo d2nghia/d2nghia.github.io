@@ -45,6 +45,9 @@
   function spin(host, view, redraw) {
     var from = null;
     host.tabIndex = 0;
+    // A drag with the right button, or a long press on a touch screen, must not
+    // bring up the browser's menu on top of the pictures being turned.
+    host.addEventListener('contextmenu', function (event) { event.preventDefault(); });
     host.addEventListener('pointerdown', function (event) {
       from = { x: event.clientX, y: event.clientY, rx: view.rx, ry: view.ry };
       try { host.setPointerCapture(event.pointerId); } catch (e) { /* no pointer to capture */ }
