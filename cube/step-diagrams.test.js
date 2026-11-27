@@ -8,10 +8,10 @@ test('every manual example has legal, consecutive quarter-turn pictures and reac
   for (const stage of G.STAGES) for (const recipe of stage.recipes) {
     const frames = G.lesson(recipe), moves = G.quarterTurns(recipe.alg);
     assert.equal(frames.length, moves.length + 1);
-    // A normal recipe ends on the finished cube; a forward one starts there and
-    // lifts a piece out, which is how gathering the daisy is shown.
-    const start = recipe.forward ? L.solvedState() : L.applyMoves(L.solvedState(), L.inverse(L.parse(recipe.alg)));
-    assert.deepEqual(frames[0].state, start);
+    // A normal recipe ends on the finished cube; a forward one starts from a
+    // cube that may have been turned first, and lifts a piece out of it.
+    const opening = recipe.forward ? L.parse(recipe.from || '') : L.inverse(L.parse(recipe.alg));
+    assert.deepEqual(frames[0].state, L.applyMoves(L.solvedState(), opening));
     for (let i = 0; i < moves.length; i++) {
       assert.match(frames[i].move, /^[URFDLB]'?$/);
       assert.equal(L.validate(frames[i].state).ok, true);
@@ -286,10 +286,20 @@ test("the cross is taught as two jobs, and a step's last picture is not a solved
 
   // The daisy lifts a piece out of a finished cube; the cross puts one back.
   const daisy = G.lesson(G.STAGES[0].recipes[0], G.STAGES[0].focus), petal = G.lesson(cross.recipes[0], cross.focus);
-  assert.deepEqual(Array.from(daisy[0].state), Array.from(L.solvedState()));
   assert.deepEqual(Array.from(petal[petal.length - 1].state), Array.from(L.solvedState()));
-  assert.deepEqual(Array.from(daisy[daisy.length - 1].state), Array.from(petal[0].state),
-    'the daisy ends exactly where dropping a petal begins');
+  for (const frames of [daisy, petal]) for (const frame of frames) {
+    assert.equal(L.validate(frame.state).ok, true, 'a picture must be of a cube that can exist');
+  }
+  // Gathering a petal says nothing about which way its side colour points, and
+  // the picture must not quietly line it up: that is the next step's whole job.
+  const side = (frames) => {
+    const last = frames.at(-1), front = L.FACELETS.findIndex(f => f.face === 'F' && f.col === 1 && f.row === 1);
+    const piece = L.FACELETS.findIndex((f, i) => f.face === 'F' && !(f.col === 1 && f.row === 1) && last.focus(f, i));
+    return piece < 0 ? null : { on: last.state[piece], centre: last.state[front] };
+  };
+  const gathered = side(daisy), dropped = side(petal);
+  assert.ok(gathered && gathered.on !== gathered.centre, 'a gathered petal points any old way');
+  assert.ok(dropped && dropped.on === dropped.centre, 'a dropped one has been lined up with its centre');
 
   // Every frame shows the watched piece and the centres, and nothing else: any
   // other sticker left in colour is the solved cube underneath showing through.

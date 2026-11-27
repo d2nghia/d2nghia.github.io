@@ -126,7 +126,10 @@
   var STAGES = [
     // Two cards, because making the cross is two different jobs: gather the
     // edges on top where they can be seen, then drop them in one at a time.
-    { key: 'daisy', focus: 'cross', repeat: 4, recipes: [{ id: 'lift', alg: 'F2', forward: true }] },
+    // The daisy starts from a cube that has been turned underneath, so the edge
+    // coming up carries a side colour that does not match the face it lands on.
+    // Lining that up is step 4's job, and the picture must not do it for free.
+    { key: 'daisy', focus: 'cross', repeat: 4, recipes: [{ id: 'lift', alg: 'F2', forward: true, from: 'D' }] },
     { key: 'cross', focus: 'cross', repeat: 4, recipes: [{ id: 'petal', alg: 'F2' }] },
     { key: 'corners', recipes: [{ id: 'right', alg: "R U R'" }, { id: 'front', alg: "F' U' F" }, { id: 'top', alg: "R U2 R' U' R U R'" }] },
     { key: 'belt', recipes: [{ id: 'right', alg: "U R U' R' U' F' U F" }, { id: 'left', alg: "U' L' U L U F U' F'" }] },
@@ -157,10 +160,13 @@
    * which is what gathering the daisy looks like. Each frame carries the mask
    * that keeps it honest, following the watched piece as it travels. */
   function lesson(recipe, focus) {
-    var moves = quarterTurns(recipe.alg), frames = [], follow = watched(focus);
-    var back = recipe.forward ? [] : L.inverse(moves);
-    var state = L.applyMoves(L.solvedState(), back);
-    var labels = L.applyMoves(Int8Array.from({ length: 54 }, function (_, i) { return i; }), back);
+    var moves = quarterTurns(recipe.alg), frames = [], spots = watched(focus);
+    var opening = recipe.forward ? (recipe.from ? L.parse(recipe.from) : []) : L.inverse(moves);
+    var state = L.applyMoves(L.solvedState(), opening);
+    var labels = L.applyMoves(Int8Array.from({ length: 54 }, function (_, i) { return i; }), opening);
+    // Backwards, the piece is the one that will be home at the end; forwards,
+    // it is whichever piece is sitting in that place to begin with.
+    var follow = recipe.forward ? spots.map(function (at) { return labels[at]; }) : spots;
     function mask() {
       if (!follow.length) return null;
       var here = {};

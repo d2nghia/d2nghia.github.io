@@ -260,7 +260,7 @@
     'steps.twice': 'xoay hai lần',
     'steps.back.links': '← về lại trang liên kết',
 
-    'steps.daisy.note': 'Bước này không có nước phép nào — em tự tìm. Ô cạnh {base} nằm ở mặt dưới? Xoay cả mặt bên của nó hai lần là nó lên thẳng đỉnh. Nằm ở vành giữa? Xoay mặt bên đó một lần cho nó nhảy lên trên. Mẹo: trước khi xoay, nhớ xoay mặt trên để chỗ trống nằm ngay trên mặt sắp xoay, kẻo cánh hoa đã có lại bị hất xuống.',
+    'steps.daisy.note': 'Bước này không có nước phép nào — em tự tìm. Ô cạnh {base} nằm ở mặt dưới? Xoay cả mặt bên của nó hai lần là nó lên thẳng đỉnh. Nằm ở vành giữa? Xoay mặt bên đó một lần cho nó nhảy lên trên. Mẹo: trước khi xoay, nhớ xoay mặt trên để chỗ trống nằm ngay trên mặt sắp xoay, kẻo cánh hoa đã có lại bị hất xuống. Chưa cần để ý màu bên của cánh hoa quay đi đâu — bước 4 mới lo chuyện đó.',
     'steps.daisy.lift': 'Đưa một ô {base} lên',
     'steps.daisy.lift.note': 'Ô {base} đang nằm dưới đáy, sát mặt bên này? Xoay cả mặt bên đó hai lần, nó đi thẳng lên làm một cánh hoa.',
     'steps.cross.note': 'Cũng không có nước phép nào, chỉ có một nước xoay hai lần, làm bốn lần cho bốn cánh hoa. Luôn xoay mặt trên để ghép màu — đừng bao giờ xoay tầng dưới, kẻo mấy cánh đã xong lại lệch khỏi ô giữa.',
@@ -549,7 +549,7 @@
     'steps.twice': 'turn it twice',
     'steps.back.links': '← back to the links',
 
-    'steps.daisy.note': 'No magic move here — you hunt for the pieces. A {base} edge lying on the bottom? Spin that whole side twice and it goes straight to the top. Stuck in the middle belt? One turn of that side pops it up. Tip: before you spin a side, turn the top so an empty spot is waiting above it, or you will knock out a petal you already have.',
+    'steps.daisy.note': 'No magic move here — you hunt for the pieces. A {base} edge lying on the bottom? Spin that whole side twice and it goes straight to the top. Stuck in the middle belt? One turn of that side pops it up. Tip: before you spin a side, turn the top so an empty spot is waiting above it, or you will knock out a petal you already have. Never mind which way a petal’s other colour points yet — lining that up is step 4’s job.',
     'steps.daisy.lift': 'Lift a {base} edge up',
     'steps.daisy.lift.note': '{baseTitle} edge down on the bottom, against this side? Spin that whole side twice and it comes up as a petal.',
     'steps.cross.note': 'No magic move here either: one turn done twice, four times over for the four petals. Always use the top layer to line colours up — never turn the bottom, or the arms you have already finished slide off their centres.',
