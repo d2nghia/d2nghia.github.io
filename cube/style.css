@@ -404,8 +404,11 @@ body.is-starting .wrap {
 }
 /* Outside the dark panel, on the page itself, so it never competes with the
    cube: the child's own switch for the turn that plays over and over. */
-.loop-toggle {
+#coach-controls .loop-toggle {
+  /* Its own full-width row above the two buttons, never a third button. */
   grid-column: 1 / -1; justify-self: center;
+}
+.loop-toggle {
   display: inline-flex; align-items: center; gap: 10px;
   padding: 6px 12px; border-radius: 999px;
   color: var(--muted); font-size: .92rem; font-weight: 600; line-height: 1.3;
