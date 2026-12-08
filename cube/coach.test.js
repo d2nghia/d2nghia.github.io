@@ -278,11 +278,20 @@ test('half turns pause at 90 degrees before showing the second turn', () => {
   assert.equal(cubies.filter(el => el.style.transform.startsWith('rotateX(180deg)')).length, 9);
 });
 
-test('reduced motion keeps a static highlighted layer and arrows', () => {
+test('reduced motion still gets the repeating turn, highlighted layer and arrows', () => {
   const f = fixture({ reducedMotion: true }), host = f.get('coach-cube');
   const view = f.window.CubeView.create(host);
+  const start = L.solvedState();
+  view.set(start);
   view.demonstrate("F'");
   assert.equal(host.children[0].children.filter(el => el.className === 'turn-guide').length, 5);
+  assert.equal(host.dataset.demoPhase, 'focus');
+  f.tick(1300);
+  assert.equal(host.dataset.demoPhase, 'turn', 'The turn being taught is shown, motion setting or not');
+  f.tick(20000);
+  assert.ok(f.tasks.size > 0, 'And it keeps repeating');
+  assert.deepEqual(view.get(), start, 'A repeat never applies the turn');
+  view.stopDemo();
   assert.equal(f.tasks.size, 0);
 });
 
@@ -498,7 +507,7 @@ test('done is an extra numbered step that lets the child revisit and repeat the 
 
 test('reduced motion keeps automatic previews static but a requested turn remains visible', async () => {
   const f = fixture({ app: true, reducedMotion: true, scramble: ['U'] });
-  assert.equal(f.tasks.size, 0, 'Do not animate automatic previews');
+  assert.ok(f.tasks.size > 0, 'The step still shows its turn over and over');
   f.get('coach-next').onclick();
   await f.settle(800);
   assert.equal(f.coach.busy(), true, 'Next still demonstrates the requested rotation');
@@ -507,7 +516,7 @@ test('reduced motion keeps automatic previews static but a requested turn remain
   await f.settle();
   assert.equal(f.get('done-again').hidden, false);
   assert.equal(L.isSolved(f.coach.get()), true);
-  assert.equal(f.tasks.size, 0);
+  assert.equal(f.tasks.size, 0, 'Nothing is left running once the cube is solved');
 });
 
 test('a hidden tab finishes a confirmed turn even when animation frames stop', async () => {

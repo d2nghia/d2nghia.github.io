@@ -399,8 +399,10 @@
           turn(0);
         }, 750);
       }
+      // The repeating turn is the lesson itself, not decoration, so it runs
+      // even where motion is reduced; only automatic previews stay still.
       phase('focus');
-      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) begin();
+      begin();
     }
 
     function stopRepair() {
