@@ -878,12 +878,15 @@
     previewTurn();
   }
 
+  /** The box is ticked to begin with, so anything but a clear "off" repeats. */
+  function loopWanted() { return $('coach-loop').checked !== false; }
+
   function previewTurn() {
     cubeView.set(L.applyMoves(session.start, session.moves.slice(0, session.cursor)));
     render();
     saveProgress();
     if (!document.hidden && session.cursor < session.moves.length) {
-      cubeView.demonstrate(session.moves[session.cursor]);
+      cubeView.demonstrate(session.moves[session.cursor], { loop: loopWanted() });
     }
   }
 
@@ -1096,6 +1099,7 @@
       track.scrollLeft = active.offsetLeft + active.offsetWidth / 2 - track.clientWidth / 2;
       track.dataset.cursor = String(i);
     }
+    $('coach-loop-row').hidden = done;
     $('coach-back').disabled = i === 0;
     $('coach-next').hidden = done;
     $('coach-next').disabled = done;
@@ -1133,6 +1137,12 @@
   $('cap-issue-prev').onclick = function () { if (captureIssue && repairIndex > 0) { repairIndex--; renderCaptureIssue(); } };
   $('cap-issue-next').onclick = function () { if (captureIssue && repairIndex < captureIssue.suggestions.length - 1) { repairIndex++; renderCaptureIssue(); } };
   $('net-solve').onclick = assemble;
+  $('coach-loop').onchange = function () {
+    if (!session || $('screen-coach').hidden || cubeView.busy()) return;
+    if (session.cursor < session.moves.length) {
+      cubeView.demonstrate(session.moves[session.cursor], { loop: loopWanted() });
+    }
+  };
   $('coach-next').onclick = function () { step(1); };
   $('coach-back').onclick = function () { step(-1); };
   $('done-again').onclick = function () {

@@ -151,7 +151,7 @@ function fixture({ app = false, reducedMotion = false, solved = false, scramble,
         coach = view;
         faceColours = colours.slice();
         const demonstrate = view.demonstrate;
-        view.demonstrate = function (move) { pendingMove = move; return demonstrate(move); };
+        view.demonstrate = function (move, options) { pendingMove = move; return demonstrate(move, options); };
       }
       return view;
     };
@@ -601,6 +601,39 @@ test('every step keeps cycling its own turn, including one reached mid-animation
   assert.ok(seen.includes('reset'), 'Each repeat hides its way back to the start');
   assert.deepEqual(coach.get(), L.applyMoves(initial, moves.slice(0, 2)),
     'Repeating the illustration never advances the cube');
+});
+
+test('the repeat box is on to begin with and turning it off leaves the layer standing still', async () => {
+  const f = fixture({ app: true }), { get, coach, initial, moves } = f;
+  const host = get('coach-cube'), box = get('coach-loop');
+  const guides = () => host.children[0].children.filter(el => el.className === 'turn-guide').length;
+  assert.notEqual(box.checked, false, 'The box starts ticked');
+  f.tick(1300);
+  assert.equal(host.dataset.demoPhase, 'turn');
+
+  box.checked = false;
+  box.onchange();
+  assert.equal(host.dataset.demoPhase, 'focus', 'The turn stops where the child can study it');
+  assert.equal(guides(), 5, 'The arrows stay, so the step is still readable');
+  f.tick(20000);
+  assert.equal(host.dataset.demoPhase, 'focus', 'And it stays still');
+  assert.equal(f.tasks.size, 0);
+
+  get('coach-next').onclick();
+  await f.settle();
+  assert.deepEqual(coach.get(), L.applyMoves(initial, moves.slice(0, 1)));
+  assert.equal(guides(), 5);
+  f.tick(20000);
+  assert.equal(host.dataset.demoPhase, 'focus', 'The next step honours the box too');
+
+  box.checked = true;
+  box.onchange();
+  f.tick(1300);
+  assert.equal(host.dataset.demoPhase, 'turn', 'Ticking it again sets the turn going');
+  assert.deepEqual(coach.get(), L.applyMoves(initial, moves.slice(0, 1)), 'Repeats never turn the cube');
+
+  for (let i = 0; i < moves.length; i++) await f.advance();
+  assert.equal(get('coach-loop-row').hidden, true, 'Nothing left to repeat once the cube is solved');
 });
 
 test('Space and Left/Right navigate, held or not, and Up/Down are left to the page', async () => {

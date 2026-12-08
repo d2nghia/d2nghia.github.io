@@ -346,7 +346,11 @@
       repaint(null);
     }
 
-    function demonstrate(move) {
+    /**
+     * Show which layer turns and which way. By default the turn plays over and
+     * over; with loop off the layer and its arrows are shown standing still.
+     */
+    function demonstrate(move, options) {
       stopDemo();
       var g = geoOf(move);
       if (!g || busy) return;
@@ -402,7 +406,7 @@
       // The repeating turn is the lesson itself, not decoration, so it runs
       // even where motion is reduced; only automatic previews stay still.
       phase('focus');
-      begin();
+      if (!options || options.loop !== false) begin();
     }
 
     function stopRepair() {

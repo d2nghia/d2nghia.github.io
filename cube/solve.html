@@ -128,6 +128,10 @@
     </div>
 
     <div class="row center coach-controls" id="coach-controls">
+      <label class="loop-toggle" id="coach-loop-row">
+        <input type="checkbox" id="coach-loop" checked>
+        <span data-t="coach.loop">Show the turn over and over</span>
+      </label>
       <button class="btn ghost" id="coach-back" data-t="coach.undo" aria-keyshortcuts="ArrowLeft">Previous step</button>
       <button class="btn" id="coach-next" data-t="coach.next" aria-keyshortcuts="ArrowRight">Next step</button>
       <button class="btn" id="done-again" data-t="coach.done.button" hidden>Solve another one</button>
