@@ -202,7 +202,7 @@ function fixture({ app = false, reducedMotion = false, solved = false, scramble,
       paintSticker(index);
     },
     pauseFrames() { framesPaused = true; },
-    replay() { listeners.keydown({ key: ' ', target: get('coach-cube'), preventDefault() {} }); },
+    replay() { listeners.keydown({ key: 'ArrowUp', target: get('coach-cube'), preventDefault() {} }); },
     get coach() { return coach; }, get capture() { return capture; },
     get suggested() { return suggestion; }, get initial() { return initial; }, get solution() { return solution; },
     get pendingMove() { return pendingMove; },
@@ -568,21 +568,21 @@ test('only confirmations advance; undo, replay, visibility, and finishing cancel
   assert.equal(f.tasks.size, 0);
 });
 
-test('held Left/Right keys keep navigating and Space/Up/Down replay the same move', async () => {
+test('held Space/Left/Right keys keep navigating and Up/Down replay the same move', async () => {
   const f = fixture({ app: true }), { coach, initial, moves, get } = f;
   async function key(key, extra = {}) {
     const event = { key, target: get('coach-next'), preventDefault() { this.defaultPrevented = true; }, ...extra };
     f.listeners.keydown(event);
-    if (key === 'ArrowLeft' || key === 'ArrowRight') await f.settle();
+    if (key === 'ArrowLeft' || key === 'ArrowRight' || key === ' ') await f.settle();
     return event;
   }
   assert.equal((await key('ArrowRight')).defaultPrevented, true);
   const afterOne = L.applyMoves(initial, moves.slice(0, 1));
   assert.deepEqual(coach.get(), afterOne);
-  await key('ArrowRight', { repeat: true });
+  await key(' ', { repeat: true });
   const afterTwo = L.applyMoves(initial, moves.slice(0, 2));
-  assert.deepEqual(coach.get(), afterTwo, 'Holding Right keeps advancing');
-  for (const repeat of [' ', 'ArrowUp', 'ArrowDown']) {
+  assert.deepEqual(coach.get(), afterTwo, 'Holding Space keeps advancing');
+  for (const repeat of ['ArrowUp', 'ArrowDown']) {
     assert.equal((await key(repeat)).defaultPrevented, true);
     assert.equal(get('coach-cube').dataset.demoPhase, 'focus');
     assert.deepEqual(coach.get(), afterTwo);

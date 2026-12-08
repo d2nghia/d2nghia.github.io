@@ -1149,8 +1149,8 @@
     if (target && target.closest && target.closest('#coach-move-track, #coach-resize')) return;
     if (target && (target.isContentEditable || (target.closest &&
         target.closest('input, textarea, select, [role="textbox"], [role="slider"]')))) return;
-    var back = e.key === 'ArrowLeft', next = e.key === 'ArrowRight';
-    var again = e.key === ' ' || e.key === 'ArrowUp' || e.key === 'ArrowDown';
+    var back = e.key === 'ArrowLeft', next = e.key === 'ArrowRight' || e.key === ' ';
+    var again = e.key === 'ArrowUp' || e.key === 'ArrowDown';
     // On the done step, leave Space free to activate Solve another one.
     if (session.cursor === session.moves.length && !back) return;
     if (!back && !next && !again) return;
