@@ -844,6 +844,9 @@
 
   /* ================= coach ================= */
   var cubeView = null, trackDrag = null, trackWasDragged = false;
+  // turnSeq retires the continuation of a confirmation that was cut short;
+  // turnTarget is the step the turn in flight is heading for.
+  var turnSeq = 0, turnTarget = 0;
 
   function startCoachChrome() {
     var track = $('coach-move-track');
@@ -884,25 +887,40 @@
     }
   }
 
+  /**
+   * Land an animating confirmation on the step it was heading for, so another
+   * tap is answered straight away instead of being swallowed by the animation.
+   */
+  function settleTurn() {
+    if (!cubeView.busy()) return;
+    cubeView.settle();
+    session.cursor = turnTarget;
+  }
+
   /** Only the child's confirmation advances the solution, never a demo repeat. */
   async function step(dir) {
-    if (!session || $('screen-coach').hidden || cubeView.busy()) return;
+    if (!session || $('screen-coach').hidden) return;
+    settleTurn();
     if (dir < 0 && session.cursor === 0) return;
     if (dir > 0 && session.cursor === session.moves.length) return;
     var move = dir > 0 ? session.moves[session.cursor] : L.inverse([session.moves[session.cursor - 1]])[0];
+    var mine = ++turnSeq;
+    turnTarget = session.cursor + dir;
     var turn = cubeView.play(move, 1200, { fromStart: true, hold: 300, animate: true });
     // A confirmation represents a physical turn already made by the child.
     // Reloading during its animation should not make them repeat that turn.
-    saveProgress(session.cursor + dir);
+    saveProgress(turnTarget);
     render();
     await turn;
+    // A later confirmation cut this turn short and owns the cube now.
+    if (turnSeq !== mine) return;
     if (pendingProgress) {
       var progress = pendingProgress;
       pendingProgress = null;
       restoreProgress(progress);
       return;
     }
-    session.cursor += dir;
+    session.cursor = turnTarget;
     previewTurn();
   }
   function replay() {
@@ -911,8 +929,10 @@
   }
 
   function jumpTo(index) {
-    if (!session || $('screen-coach').hidden || cubeView.busy() ||
+    if (!session || $('screen-coach').hidden ||
         !Number.isInteger(index) || index < 0 || index > session.moves.length) return false;
+    settleTurn();
+    turnSeq++;
     session.cursor = index;
     previewTurn();
     return true;
@@ -1066,7 +1086,6 @@
     var track = $('coach-move-track');
     Array.prototype.forEach.call(track.children, function (number, n) {
       number.className = n === i ? 'on' : (n < i ? 'done' : '');
-      number.disabled = cubeView.busy();
       number.tabIndex = n === i ? 0 : -1;
       if (n === i) number.setAttribute('aria-current', 'step');
       else number.removeAttribute('aria-current');
@@ -1077,9 +1096,9 @@
       track.scrollLeft = active.offsetLeft + active.offsetWidth / 2 - track.clientWidth / 2;
       track.dataset.cursor = String(i);
     }
-    $('coach-back').disabled = i === 0 || cubeView.busy();
+    $('coach-back').disabled = i === 0;
     $('coach-next').hidden = done;
-    $('coach-next').disabled = done || cubeView.busy();
+    $('coach-next').disabled = done;
     $('done-again').hidden = !done;
     $('done-again').disabled = cubeView.busy();
     $('done-count').hidden = !done;
@@ -1150,18 +1169,12 @@
     if (target && (target.isContentEditable || (target.closest &&
         target.closest('input, textarea, select, [role="textbox"], [role="slider"]')))) return;
     var back = e.key === 'ArrowLeft', next = e.key === 'ArrowRight' || e.key === ' ';
-    var again = e.key === 'ArrowUp' || e.key === 'ArrowDown';
     // On the done step, leave Space free to activate Solve another one.
     if (session.cursor === session.moves.length && !back) return;
-    if (!back && !next && !again) return;
+    if (!back && !next) return;
     // Prevent scrolling and Space activating a focused Next/Back button.
     e.preventDefault();
-    // Let held navigation keys follow the keyboard's normal repeat rate.
-    // Repeating a replay key would continually reset the animation.
-    if (e.repeat && again) return;
-    if (back) step(-1);
-    else if (next) step(1);
-    else replay();
+    step(back ? -1 : 1);
   });
   document.addEventListener('visibilitychange', function () {
     if (capView && document.hidden) capView.stopRepair();

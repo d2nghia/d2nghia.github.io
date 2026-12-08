@@ -332,7 +332,7 @@ test('confirming at any preview phase continues its visible angle and commits ex
   }
 });
 
-test('Next animates before advancing and rapid clicks, keys, and replay cannot skip a turn', async () => {
+test('Next animates, but a tap during the animation lands that turn and starts the next', async () => {
   const f = fixture({ app: true }), { get, coach, initial, moves } = f;
   f.tick(1300);
   const cubies = get('coach-cube').children[0].children.filter(el => el.className === 'cubie');
@@ -340,25 +340,29 @@ test('Next animates before advancing and rapid clicks, keys, and replay cannot s
   const before = pose();
   get('coach-next').onclick();
   assert.deepEqual(pose(), before, 'Confirmation continues the rotating preview');
-  for (const id of ['coach-next', 'coach-back']) assert.equal(get(id).disabled, true);
+  assert.equal(get('coach-next').disabled, false, 'Navigation stays available while a turn is animating');
+  assert.ok(get('coach-move-track').children.every(button => !button.disabled));
   assert.equal(get('coach-progress').textContent, LANG.t('coach.progress', { current: 1, total: moves.length + 1 }));
-  for (let i = 0; i < 5; i++) {
-    get('coach-next').onclick();
-    get('coach-back').onclick();
-    f.replay();
-    f.listeners.keydown({ key: 'ArrowRight', repeat: true, preventDefault() {} });
-  }
-  get('lang-switch').onclick();
-  assert.deepEqual(pose(), before, 'Other controls cannot reset an in-flight turn');
   f.tick(400);
-  assert.notDeepEqual(pose(), before);
-  assert.deepEqual(coach.get(), initial);
-  await f.settle();
-  assert.deepEqual(coach.get(), L.applyMoves(initial, moves.slice(0, 1)));
+  get('coach-next').onclick();
+  assert.deepEqual(coach.get(), L.applyMoves(initial, moves.slice(0, 1)),
+    'The turn in flight lands at once instead of swallowing the tap');
   assert.equal(get('coach-progress').textContent, LANG.t('coach.progress', { current: 2, total: moves.length + 1 }));
-  for (const id of ['coach-next', 'coach-back']) assert.equal(get(id).disabled, false);
-  assert.equal(get('coach-cube').dataset.demoPhase, 'focus');
+  await f.settle();
+  assert.deepEqual(coach.get(), L.applyMoves(initial, moves.slice(0, 2)));
+  assert.equal(get('coach-progress').textContent, LANG.t('coach.progress', { current: 3, total: moves.length + 1 }));
+  assert.equal(get('coach-cube').dataset.demoPhase, 'focus', 'The new step illustrates itself straight away');
 
+  f.listeners.keydown({ key: 'ArrowLeft', preventDefault() {} });
+  f.listeners.keydown({ key: 'ArrowLeft', preventDefault() {} });
+  assert.deepEqual(coach.get(), L.applyMoves(initial, moves.slice(0, 1)), 'Held Back keeps up with the child');
+  await f.settle();
+  assert.deepEqual(coach.get(), initial);
+  assert.equal(get('coach-progress').textContent, LANG.t('coach.progress', { current: 1, total: moves.length + 1 }));
+  assert.equal(get('coach-cube').dataset.demoPhase, 'focus');
+  get('lang-switch').onclick();
+
+  get('coach-next').onclick();
   get('coach-back').onclick();
   f.tick(300);
   assert.equal(coach.busy(), true, 'Undo also rotates instead of replacing the state');
@@ -568,12 +572,34 @@ test('only confirmations advance; undo, replay, visibility, and finishing cancel
   assert.equal(f.tasks.size, 0);
 });
 
-test('held Space/Left/Right keys keep navigating and Up/Down replay the same move', async () => {
+test('every step keeps cycling its own turn, including one reached mid-animation', async () => {
+  const f = fixture({ app: true }), { get, coach, initial, moves } = f;
+  const host = get('coach-cube');
+  get('coach-next').onclick();
+  f.tick(400);
+  get('coach-next').onclick();
+  assert.deepEqual(coach.get(), L.applyMoves(initial, moves.slice(0, 1)));
+  await f.settle();
+  assert.deepEqual(coach.get(), L.applyMoves(initial, moves.slice(0, 2)));
+  const seen = [];
+  for (let i = 0; i < 120; i++) {
+    f.tick(100);
+    const phase = host.dataset.demoPhase;
+    if (phase !== seen[seen.length - 1]) seen.push(phase);
+  }
+  assert.ok(seen.filter(phase => phase === 'turn').length >= 3,
+    'The step must keep showing its turn over and over: ' + seen.join(' '));
+  assert.ok(seen.includes('reset'), 'Each repeat hides its way back to the start');
+  assert.deepEqual(coach.get(), L.applyMoves(initial, moves.slice(0, 2)),
+    'Repeating the illustration never advances the cube');
+});
+
+test('Space and Left/Right navigate, held or not, and Up/Down are left to the page', async () => {
   const f = fixture({ app: true }), { coach, initial, moves, get } = f;
   async function key(key, extra = {}) {
     const event = { key, target: get('coach-next'), preventDefault() { this.defaultPrevented = true; }, ...extra };
     f.listeners.keydown(event);
-    if (key === 'ArrowLeft' || key === 'ArrowRight' || key === ' ') await f.settle();
+    await f.settle();
     return event;
   }
   assert.equal((await key('ArrowRight')).defaultPrevented, true);
@@ -582,14 +608,13 @@ test('held Space/Left/Right keys keep navigating and Up/Down replay the same mov
   await key(' ', { repeat: true });
   const afterTwo = L.applyMoves(initial, moves.slice(0, 2));
   assert.deepEqual(coach.get(), afterTwo, 'Holding Space keeps advancing');
-  for (const repeat of ['ArrowUp', 'ArrowDown']) {
-    assert.equal((await key(repeat)).defaultPrevented, true);
-    assert.equal(get('coach-cube').dataset.demoPhase, 'focus');
+  for (const ignored of ['ArrowUp', 'ArrowDown']) {
+    const event = { key: ignored, target: get('coach-next'),
+      preventDefault() { assert.fail('Up and Down are no longer lesson shortcuts'); } };
+    f.listeners.keydown(event);
     assert.deepEqual(coach.get(), afterTwo);
-    f.tick(1300);
-    await key(repeat, { repeat: true });
-    assert.equal(get('coach-cube').dataset.demoPhase, 'turn', 'Holding replay must let the animation continue');
   }
+  assert.equal(get('coach-cube').dataset.demoPhase, 'focus', 'Every step illustrates its own turn');
   assert.equal((await key('ArrowLeft')).defaultPrevented, true);
   assert.deepEqual(coach.get(), afterOne);
   await key('ArrowLeft', { repeat: true });
@@ -799,16 +824,17 @@ test('step buttons support arrow keys, Home, End, and native Space without trigg
   assert.deepEqual(coach.get(), L.applyMoves(initial, moves.slice(0, 2)));
 });
 
-test('step selection waits for a confirmed turn to finish and ignores the hidden coach', async () => {
+test('step selection lands a confirmed turn at once and ignores the hidden coach', async () => {
   const f = fixture({ app: true }), { get, coach, initial, moves } = f;
   const track = get('coach-move-track');
   get('coach-next').onclick();
-  assert.ok(track.children.every(button => button.disabled));
+  assert.ok(track.children.every(button => !button.disabled), 'A turn in flight blocks nothing');
   track.children[5].onclick({ detail: 1 });
-  assert.deepEqual(coach.get(), initial);
+  assert.deepEqual(coach.get(), L.applyMoves(initial, moves.slice(0, 5)),
+    'Choosing a step during a turn goes straight there');
+  assert.equal(coach.busy(), false);
   await f.settle();
-  assert.deepEqual(coach.get(), L.applyMoves(initial, moves.slice(0, 1)));
-  assert.ok(track.children.every(button => !button.disabled));
+  assert.deepEqual(coach.get(), L.applyMoves(initial, moves.slice(0, 5)));
   track.children[moves.length].onclick({ detail: 1 });
   get('done-again').onclick();
   track.children[0].onclick({ detail: 1 });

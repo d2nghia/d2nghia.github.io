@@ -98,7 +98,7 @@
     faceColour = faceColour || STANDARD;
     // The whole mat accepts drags; the smaller stage still controls cube sizing.
     var surface = host.closest('.cap-model, .mat') || host;
-    var built = build(host), state = L.solvedState(), busy = false;
+    var built = build(host), state = L.solvedState(), busy = false, settleTurn = null;
     // One glow plane per side lets the focus fade between faces as we spin.
     // These follow the cube in 3D and never intercept sticker painting or dragging.
     var lights = {};
@@ -263,6 +263,7 @@
         var g = geoOf(move);
         if (!g || busy) { done(); return; }
         busy = true;
+        settleTurn = finish;
         var target = 90 * g.quarters * g.d * CSS_SIGN[g.axis];
         var fn = g.axis === 'x' ? 'rotateX' : g.axis === 'y' ? 'rotateY' : 'rotateZ';
         var group = built.cubies.filter(function (c) { return layerHit(c.pos, g); });
@@ -289,6 +290,7 @@
         function finish() {
           if (settled) return;
           settled = true;
+          settleTurn = null;
           clearTimeout(safety);
           clearTimeout(timer);
           cancelAnimationFrame(frame);
@@ -592,6 +594,8 @@
       demonstrate: demonstrate,
       stopDemo: stopDemo,
       busy: function () { return busy; },
+      /** End a turn in flight at once, landing on the cube it was heading for. */
+      settle: function () { if (settleTurn) settleTurn(); },
       colours: function (fc) { stopDemo(); faceColour = fc; repaint(null); },
       setNames: function (arr) { stopDemo(); if (arr !== names) clearHints(); names = arr; repaint(null); },
       showMissing: showMissing,
