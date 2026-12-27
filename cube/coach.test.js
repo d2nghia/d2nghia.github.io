@@ -14,7 +14,7 @@ const LANG = langContext.module.exports;
 
 function fixture({ app = false, reducedMotion = false, solved = false, scramble,
   persistence = false, hash = '', storage = new Map(), storageBlocked = false, autoSolve = true, search } = {}) {
-  let now = 0, serial = 0, framesPaused = false;
+  let now = 0, serial = 0;
   const tasks = new Map(), listeners = {}, nodes = new Map(), windowListeners = {}, resizeObservers = [];
   function schedule(fn, delay) {
     const id = ++serial;
@@ -116,7 +116,7 @@ function fixture({ app = false, reducedMotion = false, solved = false, scramble,
     },
     navigator: { mediaDevices: { getUserMedia: () => new Promise(() => {}) } },
     setTimeout: schedule, clearTimeout: id => tasks.delete(id),
-    clearInterval() {}, requestAnimationFrame: fn => schedule(fn, framesPaused ? 1000000 : 16),
+    clearInterval() {}, requestAnimationFrame: fn => schedule(fn, 16),
     cancelAnimationFrame: id => tasks.delete(id),
     localStorage: {
       getItem(key) { if (storageBlocked) throw new Error('Storage unavailable'); return storage.get(key) || null; },
@@ -167,10 +167,7 @@ function fixture({ app = false, reducedMotion = false, solved = false, scramble,
     tick(ms);
     await Promise.resolve();
   }
-  async function advance(dir = 1) {
-    get(dir > 0 ? 'coach-next' : 'coach-back').onclick();
-    await settle();
-  }
+  function advance(dir = 1) { get(dir > 0 ? 'coach-next' : 'coach-back').onclick(); }
   return { window, document, listeners, windowListeners, resizeObservers, get, tick, tasks, settle, advance,
     storage, replacements,
     /** every painted sticker under a node, whatever it is wrapped in */
@@ -201,7 +198,6 @@ function fixture({ app = false, reducedMotion = false, solved = false, scramble,
       get('cap-palette').children.find(button => button.title === colour).onclick();
       paintSticker(index);
     },
-    pauseFrames() { framesPaused = true; },
     replay() { listeners.keydown({ key: 'ArrowUp', target: get('coach-cube'), preventDefault() {} }); },
     get coach() { return coach; }, get capture() { return capture; },
     get suggested() { return suggestion; }, get initial() { return initial; }, get solution() { return solution; },
@@ -341,54 +337,30 @@ test('confirming at any preview phase continues its visible angle and commits ex
   }
 });
 
-test('Next animates, but a tap during the animation lands that turn and starts the next', async () => {
+test('Next and Back move to the neighbouring step at once, by button or by key', () => {
   const f = fixture({ app: true }), { get, coach, initial, moves } = f;
-  f.tick(1300);
-  const cubies = get('coach-cube').children[0].children.filter(el => el.className === 'cubie');
-  const pose = () => cubies.map(el => el.style.transform);
-  const before = pose();
-  get('coach-next').onclick();
-  assert.deepEqual(pose(), before, 'Confirmation continues the rotating preview');
-  assert.equal(get('coach-next').disabled, false, 'Navigation stays available while a turn is animating');
-  assert.ok(get('coach-move-track').children.every(button => !button.disabled));
-  assert.equal(get('coach-progress').textContent, LANG.t('coach.progress', { current: 1, total: moves.length + 1 }));
-  f.tick(400);
-  get('coach-next').onclick();
-  assert.deepEqual(coach.get(), L.applyMoves(initial, moves.slice(0, 1)),
-    'The turn in flight lands at once instead of swallowing the tap');
-  assert.equal(get('coach-progress').textContent, LANG.t('coach.progress', { current: 2, total: moves.length + 1 }));
-  await f.settle();
-  assert.deepEqual(coach.get(), L.applyMoves(initial, moves.slice(0, 2)));
-  assert.equal(get('coach-progress').textContent, LANG.t('coach.progress', { current: 3, total: moves.length + 1 }));
-  assert.equal(get('coach-cube').dataset.demoPhase, 'focus', 'The new step illustrates itself straight away');
-
-  f.listeners.keydown({ key: 'ArrowLeft', preventDefault() {} });
-  f.listeners.keydown({ key: 'ArrowLeft', preventDefault() {} });
-  assert.deepEqual(coach.get(), L.applyMoves(initial, moves.slice(0, 1)), 'Held Back keeps up with the child');
-  await f.settle();
-  assert.deepEqual(coach.get(), initial);
-  assert.equal(get('coach-progress').textContent, LANG.t('coach.progress', { current: 1, total: moves.length + 1 }));
-  assert.equal(get('coach-cube').dataset.demoPhase, 'focus');
-  get('lang-switch').onclick();
-
-  get('coach-next').onclick();
-  get('coach-back').onclick();
-  f.tick(300);
-  assert.equal(coach.busy(), true, 'Undo also rotates instead of replacing the state');
-  assert.deepEqual(coach.get(), L.applyMoves(initial, moves.slice(0, 1)));
-  await f.settle();
-  assert.deepEqual(coach.get(), initial);
+  const press = key => f.listeners.keydown({ key, preventDefault() {} });
+  const next = [() => get('coach-next').onclick(), () => press('ArrowRight'), () => press(' ')];
+  const back = [() => get('coach-back').onclick(), () => press('ArrowLeft')];
+  function expectStep(index) {
+    assert.equal(coach.busy(), false, 'No turn has to finish first');
+    assert.deepEqual(coach.get(), L.applyMoves(initial, moves.slice(0, index)));
+    assert.equal(get('coach-progress').textContent, LANG.t('coach.progress', { current: index + 1, total: moves.length + 1 }));
+    assert.equal(get('coach-cube').dataset.demoPhase, 'focus', 'The step illustrates its own turn straight away');
+  }
+  // Focus, mid-turn, hold, fading out, and the hidden reset between repeats.
+  for (const elapsed of [0, 1300, 1800, 2800, 2920]) {
+    next.forEach((go, i) => { f.tick(elapsed); go(); expectStep(i + 1); });
+    for (let i = next.length - 1; i >= 0; i--) { f.tick(elapsed); back[i % back.length](); expectStep(i); }
+  }
   assert.equal(get('coach-back').disabled, true);
 });
 
-test('the final turn finishes rotating before showing completion', async () => {
-  const f = fixture({ app: true, scramble: ['U'] }), { get, coach, initial } = f;
+test('the final confirmation shows completion at once', () => {
+  const f = fixture({ app: true, scramble: ['U'] }), { get, coach } = f;
+  f.tick(1300);
   get('coach-next').onclick();
-  f.tick(300);
   assert.equal(get('screen-coach').hidden, false);
-  assert.equal(get('done-again').hidden, true);
-  assert.deepEqual(coach.get(), initial);
-  await f.settle();
   assert.equal(get('done-again').hidden, false);
   assert.equal(L.isSolved(coach.get()), true);
   assert.equal(f.tasks.size, 0);
@@ -429,30 +401,11 @@ test('confirming an already completed preview shows a full slow turn and a pause
   }
 });
 
-test('Next takes time to visibly rotate regardless of when the preview is confirmed', async () => {
-  for (const elapsed of [0, 1300, 1800, 2800, 2920]) {
-    const f = fixture({ app: true, scramble: ['U'] }), { get, coach, initial } = f;
-    f.tick(elapsed);
-    get('coach-next').onclick();
-    await f.settle(800);
-    assert.equal(coach.busy(), true, 'A late confirmation must not finish instantly');
-    assert.deepEqual(coach.get(), initial);
-    assert.equal(get('done-again').hidden, true);
-    assert.equal(get('coach-progress').textContent, LANG.t('coach.progress', { current: 1, total: 2 }));
-    await f.settle(500);
-    assert.equal(coach.busy(), true, 'Keep the current step visible through the end pause');
-    await f.settle();
-    assert.equal(L.isSolved(coach.get()), true);
-    assert.equal(get('done-again').hidden, false);
-    assert.equal(f.tasks.size, 0);
-  }
-});
-
 test('done is an extra numbered step that lets the child revisit and repeat the last move', async () => {
   const f = fixture({ app: true, scramble: ['U2'] }), { get, coach, initial } = f;
   coach.look(140, 230);
-  await f.advance();
-  await f.advance();
+  f.advance();
+  f.advance();
   assert.equal(get('screen-coach').hidden, false);
   assert.equal(L.isSolved(coach.get()), true);
   assert.deepEqual({ ...coach.angles() }, { rx: 140, ry: 230 }, 'Keep the same cube and viewing angle');
@@ -485,11 +438,6 @@ test('done is an extra numbered step that lets the child revisit and repeat the 
   let prevented = false;
   f.listeners.keydown({ key: 'ArrowLeft', preventDefault() { prevented = true; } });
   assert.equal(prevented, true);
-  assert.equal(coach.busy(), true);
-  assert.equal(get('done-again').disabled, true);
-  get('done-again').onclick();
-  assert.equal(get('screen-coach').hidden, false, 'Do not leave while undoing the final turn');
-  await f.settle();
   assert.deepEqual(coach.get(), L.applyMoves(initial, ['U']));
   assert.equal(get('coach-progress').textContent, LANG.t('coach.progress', { current: 2, total: 3 }));
   assert.equal(get('done-count').hidden, true);
@@ -497,7 +445,7 @@ test('done is an extra numbered step that lets the child revisit and repeat the 
   assert.equal(get('coach-next').hidden, false);
   assert.equal(get('coach-cube').dataset.demoPhase, 'focus');
 
-  await f.advance();
+  f.advance();
   assert.equal(L.isSolved(coach.get()), true);
   assert.equal(get('done-again').hidden, false);
   assert.equal(f.tasks.size, 0);
@@ -505,31 +453,13 @@ test('done is an extra numbered step that lets the child revisit and repeat the 
   assert.equal(f.window.location.href, 'index.html');
 });
 
-test('reduced motion keeps automatic previews static but a requested turn remains visible', async () => {
-  const f = fixture({ app: true, reducedMotion: true, scramble: ['U'] });
-  assert.ok(f.tasks.size > 0, 'The step still shows its turn over and over');
-  f.get('coach-next').onclick();
-  await f.settle(800);
-  assert.equal(f.coach.busy(), true, 'Next still demonstrates the requested rotation');
-  assert.equal(f.get('done-again').hidden, true);
-  assert.deepEqual(f.coach.get(), f.initial);
-  await f.settle();
-  assert.equal(f.get('done-again').hidden, false);
-  assert.equal(L.isSolved(f.coach.get()), true);
-  assert.equal(f.tasks.size, 0, 'Nothing is left running once the cube is solved');
-});
-
-test('a hidden tab finishes a confirmed turn even when animation frames stop', async () => {
+test('a step taken in a hidden tab waits for the tab to return before illustrating itself', () => {
   const f = fixture({ app: true }), { get, coach, initial, moves } = f;
-  f.pauseFrames();
-  get('coach-next').onclick();
   f.document.hidden = true;
   f.listeners.visibilitychange();
-  await f.settle();
-  assert.equal(coach.busy(), false);
+  get('coach-next').onclick();
   assert.deepEqual(coach.get(), L.applyMoves(initial, moves.slice(0, 1)));
   assert.equal(f.tasks.size, 0, 'Do not restart previews in a hidden tab');
-  assert.equal(get('coach-next').disabled, false);
   f.document.hidden = false;
   f.listeners.visibilitychange();
   assert.equal(get('coach-cube').dataset.demoPhase, 'focus');
@@ -555,9 +485,9 @@ test('only confirmations advance; undo, replay, visibility, and finishing cancel
   f.tick(15000);
   assert.deepEqual(coach.get(), initial);
   assert.equal(get('coach-back').disabled, true);
-  await f.advance();
+  f.advance();
   assert.deepEqual(coach.get(), L.applyMoves(initial, moves.slice(0, 1)));
-  await f.advance(-1);
+  f.advance(-1);
   assert.deepEqual(coach.get(), initial);
   f.replay();
   get('lang-switch').onclick();
@@ -569,10 +499,10 @@ test('only confirmations advance; undo, replay, visibility, and finishing cancel
   f.document.hidden = false;
   f.listeners.visibilitychange();
   assert.equal(get('coach-cube').dataset.demoPhase, 'focus');
-  for (let i = 0; i < moves.length - 1; i++) await f.advance();
+  for (let i = 0; i < moves.length - 1; i++) f.advance();
   f.tick(15000);
   assert.equal(get('screen-coach').hidden, false, 'The last turn also waits for confirmation');
-  await f.advance();
+  f.advance();
   assert.equal(get('done-again').hidden, false);
   assert.equal(L.isSolved(coach.get()), true);
   assert.equal(f.tasks.size, 0);
@@ -581,14 +511,12 @@ test('only confirmations advance; undo, replay, visibility, and finishing cancel
   assert.equal(f.tasks.size, 0);
 });
 
-test('every step keeps cycling its own turn, including one reached mid-animation', async () => {
+test('every step keeps cycling its own turn, including one reached mid-turn', () => {
   const f = fixture({ app: true }), { get, coach, initial, moves } = f;
   const host = get('coach-cube');
   get('coach-next').onclick();
   f.tick(400);
   get('coach-next').onclick();
-  assert.deepEqual(coach.get(), L.applyMoves(initial, moves.slice(0, 1)));
-  await f.settle();
   assert.deepEqual(coach.get(), L.applyMoves(initial, moves.slice(0, 2)));
   const seen = [];
   for (let i = 0; i < 120; i++) {
@@ -632,7 +560,7 @@ test('the repeat box is on to begin with and turning it off leaves the layer sta
   assert.equal(host.dataset.demoPhase, 'turn', 'Ticking it again sets the turn going');
   assert.deepEqual(coach.get(), L.applyMoves(initial, moves.slice(0, 1)), 'Repeats never turn the cube');
 
-  for (let i = 0; i < moves.length; i++) await f.advance();
+  for (let i = 0; i < moves.length; i++) f.advance();
   assert.equal(get('coach-loop-row').hidden, true, 'Nothing left to repeat once the cube is solved');
 });
 
@@ -641,7 +569,6 @@ test('Space and Left/Right navigate, held or not, and Up/Down are left to the pa
   async function key(key, extra = {}) {
     const event = { key, target: get('coach-next'), preventDefault() { this.defaultPrevented = true; }, ...extra };
     f.listeners.keydown(event);
-    await f.settle();
     return event;
   }
   assert.equal((await key('ArrowRight')).defaultPrevented, true);
@@ -679,7 +606,7 @@ test('shortcuts leave editing, modified keys, and other screens alone', async ()
     f.listeners.keydown({ key: 'ArrowRight', preventDefault() { assert.fail('Native key handling should be preserved'); }, ...extra });
     assert.deepEqual(coach.get(), initial);
   }
-  for (let i = 0; i < f.moves.length; i++) await f.advance();
+  for (let i = 0; i < f.moves.length; i++) f.advance();
   assert.equal(get('done-again').hidden, false);
   get('done-again').onclick();
   f.listeners.keydown({ key: ' ', preventDefault() { assert.fail('Shortcuts only apply to the lesson'); } });
@@ -699,7 +626,7 @@ test('a double turn becomes two numbered, separately confirmed quarter turns', a
   assert.equal(get('coach-cube').dataset.demoPhase, 'hold');
   const cubies = get('coach-cube').children[0].children.filter(el => el.className === 'cubie');
   assert.equal(cubies.filter(el => el.style.transform.startsWith('rotateY(-90deg)')).length, 9);
-  await f.advance();
+  f.advance();
   assert.deepEqual(coach.get(), L.applyMoves(initial, ['U']), 'The halfway state must be a real step');
   assert.equal(get('coach-progress').textContent, LANG.t('coach.progress', { current: 2, total: 3 }));
   assert.equal(track.children[0].className, 'done');
@@ -708,12 +635,12 @@ test('a double turn becomes two numbered, separately confirmed quarter turns', a
   f.replay();
   f.tick(10000);
   assert.equal(track.children[1].className, 'on', 'Repeats keep the same step number');
-  await f.advance(-1);
+  f.advance(-1);
   assert.deepEqual(coach.get(), initial);
   assert.equal(track.children[0].className, 'on');
-  await f.advance();
+  f.advance();
   assert.equal(get('screen-coach').hidden, false);
-  await f.advance();
+  f.advance();
   assert.equal(get('done-again').hidden, false);
   assert.equal(L.isSolved(coach.get()), true);
   assert.equal(get('done-count').textContent, LANG.t('coach.done.count', { n: 2 }));
@@ -726,7 +653,7 @@ test('every numbered action is a quarter turn and the count covers the whole sol
     assert.match(f.pendingMove, /^[URFDLB]'?$/);
     assert.equal(get('coach-progress').textContent, LANG.t('coach.progress', { current: i + 1, total: moves.length + 1 }));
     assert.deepEqual(coach.get(), L.applyMoves(initial, moves.slice(0, i)));
-    await f.advance();
+    f.advance();
   }
   assert.equal(L.isSolved(coach.get()), true);
   assert.equal(get('done-again').hidden, false);
@@ -747,7 +674,7 @@ test('scanned progress starts the coach at the remaining work on the child\'s ow
     assert.ok(f.solution.stages.slice(0, completed).every(s => s.moves.length === 0));
     assert.equal(get('coach-move-track').children.length, f.moves.length + 1);
     assert.equal(get('coach-progress').textContent, LANG.t('coach.progress', { current: 1, total: f.moves.length + 1 }));
-    for (let i = 0; i < f.moves.length; i++) await f.advance();
+    for (let i = 0; i < f.moves.length; i++) f.advance();
     assert.equal(L.isSolved(coach.get()), true);
     assert.equal(get('done-again').hidden, false);
   }
@@ -759,7 +686,7 @@ test('the short goal follows each phase through numbered quarter turns', async (
   for (const stage of f.solution.stages) for (const move of stage.moves) {
     for (let quarter = 0; quarter < (move.endsWith('2') ? 2 : 1); quarter++) {
       assert.equal(get('coach-goal').textContent, LANG.t('coach.target.' + stage.key, colours));
-      await f.advance();
+      f.advance();
     }
   }
   assert.equal(get('done-again').hidden, false);
@@ -775,8 +702,8 @@ test('the goal uses the child\'s orange starting layer and survives replay and b
   assert.equal(get('coach-goal').textContent, expected);
   f.replay();
   assert.equal(get('coach-goal').textContent, expected);
-  await f.advance();
-  await f.advance(-1);
+  f.advance();
+  f.advance(-1);
   assert.equal(get('coach-goal').textContent, expected);
 });
 
@@ -866,14 +793,12 @@ test('step buttons support arrow keys, Home, End, and native Space without trigg
   assert.deepEqual(coach.get(), L.applyMoves(initial, moves.slice(0, 2)));
 });
 
-test('step selection lands a confirmed turn at once and ignores the hidden coach', async () => {
+test('step selection goes straight to the chosen step and ignores the hidden coach', async () => {
   const f = fixture({ app: true }), { get, coach, initial, moves } = f;
   const track = get('coach-move-track');
   get('coach-next').onclick();
-  assert.ok(track.children.every(button => !button.disabled), 'A turn in flight blocks nothing');
   track.children[5].onclick({ detail: 1 });
-  assert.deepEqual(coach.get(), L.applyMoves(initial, moves.slice(0, 5)),
-    'Choosing a step during a turn goes straight there');
+  assert.deepEqual(coach.get(), L.applyMoves(initial, moves.slice(0, 5)));
   assert.equal(coach.busy(), false);
   await f.settle();
   assert.deepEqual(coach.get(), L.applyMoves(initial, moves.slice(0, 5)));
@@ -983,7 +908,7 @@ test('every selected step survives reload and shared URLs restore the exact less
   assert.equal(f.window.location.pathname, '/cube/solve.html');
 });
 
-test('confirmations and undo are saved before their animations finish', async () => {
+test('confirmations and undo are saved at once', async () => {
   const f = fixture({ app: true, persistence: true, scramble: ['U2'] });
   f.get('coach-next').onclick();
   const next = fixture({ app: true, persistence: true, hash: f.window.location.hash, storage: new Map(f.storage), autoSolve: false });
@@ -1075,15 +1000,13 @@ test('a fresh start empties the cube, and corrupt local progress does not break 
   assert.equal(P.decode(kept.window.location.hash).names[4], 'yellow', 'A plain visit keeps the cube left here');
 });
 
-test('opening another progress fragment during an animation waits safely and replaces the old lesson', async () => {
+test('opening another progress fragment during a lesson replaces it at once',  () => {
   const f = fixture({ app: true, persistence: true, scramble: L.parse('R U F') });
   const incoming = fixture({ app: true, persistence: true, scramble: ['U2'] });
   incoming.get('coach-move-track').children[1].onclick({ detail: 0 });
   f.get('coach-next').onclick();
   f.window.location.hash = incoming.window.location.hash;
   f.windowListeners.hashchange.forEach(fn => fn());
-  assert.equal(f.coach.busy(), true);
-  await f.settle();
   assert.deepEqual(f.coach.get(), incoming.coach.get());
   assert.equal(f.get('coach-progress').textContent, incoming.get('coach-progress').textContent);
   assert.equal(f.storage.get(P.STORE), incoming.window.location.hash);
@@ -1141,7 +1064,7 @@ test('a new autofill request replaces old fragments with its own state and prese
 test('an autofilled lesson can be solved, advanced, refreshed, and shared at the same step', async () => {
   const f = fixture({ app: true, persistence: true, autoSolve: false, search: '?autofill=random', scramble: ['U2'] });
   f.get('cap-solve').onclick();
-  await f.advance();
+  f.advance();
   assert.equal(P.decode(f.window.location.hash).session.cursor, 1);
   for (const config of [{ hash: f.window.location.hash }, { hash: f.window.location.hash, storage: new Map(f.storage) }]) {
     const restored = fixture({ app: true, persistence: true, autoSolve: false, scramble: ['F'], ...config });
@@ -1149,7 +1072,7 @@ test('an autofilled lesson can be solved, advanced, refreshed, and shared at the
     assert.deepEqual(restored.coach.get(), f.coach.get());
     assert.equal(restored.get('coach-progress').textContent, f.get('coach-progress').textContent);
   }
-  await f.advance();
+  f.advance();
   const completed = fixture({ app: true, persistence: true, autoSolve: false, hash: f.window.location.hash });
   assert.equal(completed.get('done-again').hidden, false);
   assert.equal(L.isSolved(completed.coach.get()), true);
@@ -1240,7 +1163,7 @@ test('sharing works for entered colours and Done, and is hidden before a cube is
   assert.equal(saved.session.cursor, saved.session.moves.length);
 });
 
-test('sharing a turn in flight preserves its saved step even with unavailable History API and storage', async () => {
+test('sharing right after a step links to that step even with unavailable History API and storage', async () => {
   const f = fixture({ app: true, persistence: true, storageBlocked: true, scramble: ['U2'] }), copied = [];
   f.window.navigator = { clipboard: { async writeText(url) { copied.push(url); } } };
   f.window.history.replaceState = () => { throw new Error('History is blocked'); };

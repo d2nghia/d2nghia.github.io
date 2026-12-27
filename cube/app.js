@@ -29,7 +29,7 @@
   var LANG = window.CubeLang;
   var t = LANG.t;
   var $ = function (id) { return document.getElementById(id); };
-  var currentScreen = 'capture', restoringProgress = false, pendingProgress = null;
+  var currentScreen = 'capture', restoringProgress = false;
   var progressURL = '', shareTimer = 0, shareRequest = 0, shareStatus = 'copying';
   function show(screen) {
     hideShare();
@@ -328,18 +328,17 @@
     startCapture(false, entry.names);
   }
 
-  function saveProgress(cursor) {
+  function saveProgress() {
     if (restoringProgress) return;
     var progress;
-    if (currentScreen === 'coach' && session) progress = P.fromSession(session, cursor);
+    if (currentScreen === 'coach' && session) progress = P.fromSession(session);
     else if (currentScreen === 'capture' || currentScreen === 'check') progress = { view: currentScreen, names: names };
     else return;
     var hash = P.encode(progress);
     var params = new URLSearchParams(window.location.search);
     if (params.get('autofill') === 'random') params.delete('autofill');
     var query = params.toString(), search = query ? '?' + query : '';
-    // Keep the share link accurate even if the History API is unavailable,
-    // or a confirmed turn is still animating toward its saved step.
+    // Keep the share link accurate even if the History API is unavailable.
     progressURL = window.location.origin + window.location.pathname + search + hash;
     // Replacing the URL keeps Back from filling up with every sticker and turn.
     try {
@@ -844,9 +843,6 @@
 
   /* ================= coach ================= */
   var cubeView = null, trackDrag = null, trackWasDragged = false;
-  // turnSeq retires the continuation of a confirmation that was cut short;
-  // turnTarget is the step the turn in flight is heading for.
-  var turnSeq = 0, turnTarget = 0;
 
   function startCoachChrome() {
     var track = $('coach-move-track');
@@ -890,52 +886,18 @@
     }
   }
 
-  /**
-   * Land an animating confirmation on the step it was heading for, so another
-   * tap is answered straight away instead of being swallowed by the animation.
-   */
-  function settleTurn() {
-    if (!cubeView.busy()) return;
-    cubeView.settle();
-    session.cursor = turnTarget;
-  }
-
   /** Only the child's confirmation advances the solution, never a demo repeat. */
-  async function step(dir) {
-    if (!session || $('screen-coach').hidden) return;
-    settleTurn();
-    if (dir < 0 && session.cursor === 0) return;
-    if (dir > 0 && session.cursor === session.moves.length) return;
-    var move = dir > 0 ? session.moves[session.cursor] : L.inverse([session.moves[session.cursor - 1]])[0];
-    var mine = ++turnSeq;
-    turnTarget = session.cursor + dir;
-    var turn = cubeView.play(move, 1200, { fromStart: true, hold: 300, animate: true });
-    // A confirmation represents a physical turn already made by the child.
-    // Reloading during its animation should not make them repeat that turn.
-    saveProgress(turnTarget);
-    render();
-    await turn;
-    // A later confirmation cut this turn short and owns the cube now.
-    if (turnSeq !== mine) return;
-    if (pendingProgress) {
-      var progress = pendingProgress;
-      pendingProgress = null;
-      restoreProgress(progress);
-      return;
-    }
-    session.cursor = turnTarget;
-    previewTurn();
+  function step(dir) {
+    if (session) jumpTo(session.cursor + dir);
   }
   function replay() {
-    if (session && !$('screen-coach').hidden && !cubeView.busy() &&
+    if (session && !$('screen-coach').hidden &&
         session.cursor < session.moves.length) previewTurn();
   }
 
   function jumpTo(index) {
     if (!session || $('screen-coach').hidden ||
         !Number.isInteger(index) || index < 0 || index > session.moves.length) return false;
-    settleTurn();
-    turnSeq++;
     session.cursor = index;
     previewTurn();
     return true;
@@ -1104,7 +1066,6 @@
     $('coach-next').hidden = done;
     $('coach-next').disabled = done;
     $('done-again').hidden = !done;
-    $('done-again').disabled = cubeView.busy();
     $('done-count').hidden = !done;
     $('done-count').textContent = t('coach.done.count', { n: session.moves.length });
   }
@@ -1138,7 +1099,7 @@
   $('cap-issue-next').onclick = function () { if (captureIssue && repairIndex < captureIssue.suggestions.length - 1) { repairIndex++; renderCaptureIssue(); } };
   $('net-solve').onclick = assemble;
   $('coach-loop').onchange = function () {
-    if (!session || $('screen-coach').hidden || cubeView.busy()) return;
+    if (!session || $('screen-coach').hidden) return;
     if (session.cursor < session.moves.length) {
       cubeView.demonstrate(session.moves[session.cursor], { loop: loopWanted() });
     }
@@ -1146,7 +1107,6 @@
   $('coach-next').onclick = function () { step(1); };
   $('coach-back').onclick = function () { step(-1); };
   $('done-again').onclick = function () {
-    if (cubeView.busy()) return;
     stopCamera();
     // Hide the lesson so nothing answers while the chooser loads.
     $('screen-coach').hidden = true;
@@ -1196,8 +1156,7 @@
   window.addEventListener('hashchange', function () {
     var progress = P.decode(window.location.hash);
     if (!progress) return;
-    if (cubeView && cubeView.busy()) pendingProgress = progress;
-    else restoreProgress(progress);
+    restoreProgress(progress);
   });
   // A practice cube wins, then a link to a lesson; "start over" from the chooser
   // empties the cube, and a plain visit picks up the cube left here last time.
