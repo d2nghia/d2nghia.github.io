@@ -53,8 +53,24 @@ const miscount = Int8Array.from(solved);
 miscount[0] = C.FACE_INDEX.R;
 check('validator rejects a wrong colour count', !C.validate(miscount).ok);
 
+/* tidying */
+function tidy(text) {
+  return C.tidyTurns(C.parse(text).map(m => ({ move: m, stage: 's' }))).map(t => t.move).join(' ');
+}
+[["U' U", ''], ['U U', 'U2'], ['U2 U', "U'"], ["R U' U R'", ''], ["U D U'", 'D'], ["R U R' U'", "R U R' U'"]]
+  .forEach(([from, to]) => check('tidies "' + from + '" to "' + to + '"', tidy(from) === to, tidy(from)));
+
+/** A turn of a face already turned, with nothing but its opposite face between. */
+function hasRedundantTurn(moves) {
+  const axis = m => C.FACE_INDEX[m[0]] % 3;
+  return moves.some((m, i) => {
+    for (let j = i - 1; j >= 0 && axis(moves[j]) === axis(m); j--) if (moves[j][0] === m[0]) return true;
+    return false;
+  });
+}
+
 /* solver */
-let ok = 0, lens = [], worst = 0, errors = {};
+let ok = 0, redundant = 0, lens = [], worst = 0, errors = {};
 for (let i = 0; i < N; i++) {
   const state = C.applyMoves(solved, C.randomScramble(30));
   const t = Date.now();
@@ -62,11 +78,13 @@ for (let i = 0; i < N; i++) {
   worst = Math.max(worst, Date.now() - t);
   if (!r.ok) { errors[r.error] = (errors[r.error] || 0) + 1; continue; }
   if (!C.isSolved(C.applyMoves(state, r.moves))) { errors['moves do not solve'] = (errors['moves do not solve'] || 0) + 1; continue; }
+  if (hasRedundantTurn(r.moves) || r.stages.flatMap(s => s.moves).join() !== r.moves.join()) redundant++;
   ok++;
   lens.push(r.moves.length);
 }
 lens.sort((a, b) => a - b);
 check('solves ' + N + ' random cubes', ok === N, JSON.stringify(errors));
+check('no lesson has turns that cancel or repeat', redundant === 0, redundant + ' lessons');
 console.log('      moves: min ' + lens[0] + ', median ' + lens[Math.floor(lens.length / 2)] +
   ', max ' + lens[lens.length - 1] + '; slowest solve ' + worst + 'ms');
 

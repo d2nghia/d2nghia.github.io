@@ -232,3 +232,27 @@ test('compressed links reject invalid runs, references, modes, centres, and step
   ];
   for (const fields of invalid) assert.equal(P.decode(payload(fields)), null, JSON.stringify(fields));
 });
+
+test('an old link with a turn and its undo opens without them, at the same cube', () => {
+  const link = '#p=3.k6ZgNwOoAgDky5mEQRjINShFlQggEEUNYXhjsaKYE6NwaN__';
+  const { session } = P.decode(link);
+  assert.equal(session.moves.length, 54, 'The saved lesson had 58 turns');
+  assert.equal(session.cursor, 51, 'The saved step was after 55 turns');
+  // Saved as B B R R U' | U R U' ...: once U' U is gone, R R R is a single R'.
+  assert.deepEqual(session.moves.slice(27, 32), ['B', 'B', "R'", "U'", 'R']);
+  // The last three saved turns were U' R R, so the cube is still that far from solved.
+  assert.deepEqual(C.applyMoves(session.start, session.moves.slice(0, session.cursor)),
+    C.applyMoves(C.solvedState(), C.inverse(["U'", 'R', 'R'])));
+  assert.equal(C.isSolved(C.applyMoves(session.start, session.moves)), true);
+  assert.deepEqual(P.decode(P.encode(P.fromSession(session))).session.moves, session.moves);
+});
+
+test('a link saved between a turn and its undo keeps the undo the child still needs', () => {
+  const start = C.solvedState(), moves = ['U', "U'"], targets = ['cornerPlace', 'lastEdges'];
+  const open = cursor => P.decode(P.encode(P.fromSession({ start, faceColour: ['white', 'red', 'green', 'yellow', 'orange', 'blue'], moves, targets, cursor }))).session;
+  assert.deepEqual(open(1).moves, moves);
+  assert.equal(open(1).cursor, 1);
+  assert.deepEqual(open(0).moves, []);
+  assert.deepEqual(open(2).moves, []);
+  assert.equal(open(2).cursor, 0);
+});

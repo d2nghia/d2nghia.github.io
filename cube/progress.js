@@ -1,5 +1,6 @@
 /** Versioned, self-contained progress links. The saved moves keep old links
- * on the same lesson even if the beginner solver changes in a later release. */
+ * on the same lesson even if the beginner solver changes in a later release;
+ * only turns that cancel out are dropped when a link is opened. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory(require('./solver.js'));
   else root.CubeProgress = factory(root.CubeLib);
@@ -26,14 +27,31 @@
     return btoa(String.fromCharCode.apply(null, bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
 
+  /** Tidy saved quarter turns, still one entry per quarter turn. */
+  function tidyQuarters(moves, targets) {
+    var out = { moves: [], targets: [] };
+    L.tidyTurns(moves.map(function (move, i) { return { move: move, stage: targets[i] }; })).forEach(function (turn) {
+      for (var n = turn.move[1] === '2' ? 2 : 1; n > 0; n--) {
+        out.moves.push(turn.move[1] === '2' ? turn.move[0] : turn.move);
+        out.targets.push(turn.stage);
+      }
+    });
+    return out;
+  }
+
   function restoreLesson(names, moves, targets, cursor) {
     if (names.some(function (name) { return !name; })) return null;
     var faceColour = L.FACE_ORDER.map(function (_, i) { return names[i * 9 + 4]; });
     if (new Set(faceColour).size !== 6) return null;
     var start = Int8Array.from(names, function (name) { return faceColour.indexOf(name); });
     if (!L.validate(start).ok || !L.isSolved(L.applyMoves(start, moves))) return null;
+    // Tidy each side of the saved step on its own: the cube in the child's hands
+    // is exactly at that step, so no turn may be merged across it.
+    var before = tidyQuarters(moves.slice(0, cursor), targets.slice(0, cursor));
+    var after = tidyQuarters(moves.slice(cursor), targets.slice(cursor));
     return { view: 'coach', names: names, session: {
-      start: start, faceColour: faceColour, moves: moves, targets: targets, cursor: cursor
+      start: start, faceColour: faceColour, moves: before.moves.concat(after.moves),
+      targets: before.targets.concat(after.targets), cursor: before.moves.length
     } };
   }
 

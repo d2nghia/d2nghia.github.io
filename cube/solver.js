@@ -423,6 +423,29 @@
   ];
 
   /**
+   * Drop turns that undo each other and merge repeats of the same face, which
+   * appear where one algorithm or stage ends and the next begins. Turns of the
+   * opposite face may sit between them, because the two do not affect each other.
+   * A merged turn stays with the earlier stage, so the lesson never announces the
+   * next goal while a turn of the current one is still to come.
+   * @param {{move:string, stage:string}[]} turns
+   * @returns {{move:string, stage:string}[]} the same result on the cube, in fewer turns
+   */
+  function tidyTurns(turns) {
+    var out = [];
+    function quarters(move) { return move[1] === '2' ? 2 : move[1] === "'" ? 3 : 1; }
+    turns.forEach(function (turn) {
+      var face = turn.move[0], axis = FACE_INDEX[face] % 3, at = out.length - 1;
+      while (at >= 0 && out[at].move[0] !== face && FACE_INDEX[out[at].move[0]] % 3 === axis) at--;
+      if (at < 0 || out[at].move[0] !== face) { out.push(turn); return; }
+      var total = (quarters(out[at].move) + quarters(turn.move)) % 4;
+      if (total) out[at] = { move: face + ['', '', '2', "'"][total], stage: out[at].stage };
+      else out.splice(at, 1);
+    });
+    return out;
+  }
+
+  /**
    * Solve a cube state, returning the moves grouped into the lesson's stages.
    * @param {Int8Array|Array} state 54 face indices in URFDLB order
    * @returns {{ok:boolean, stages:Array, moves:Array, error:string|undefined}}
@@ -432,11 +455,14 @@
     work.set(state);
     var moves = [], stages = [];
     for (var i = 0; i < STAGE_PIPELINE.length; i++) {
-      var st = STAGE_PIPELINE[i], from = moves.length;
+      var st = STAGE_PIPELINE[i];
       if (!st.fn(work, moves)) return { ok: false, error: 'stuck at ' + st.key, stages: stages, moves: moves };
-      stages.push({ key: st.key, moves: moves.slice(from).map(function (m) { return m.move; }) });
     }
     if (!isSolved(work)) return { ok: false, error: 'not solved', stages: stages, moves: moves };
+    moves = tidyTurns(moves);
+    stages = STAGE_PIPELINE.map(function (st) {
+      return { key: st.key, moves: moves.filter(function (m) { return m.stage === st.key; }).map(function (m) { return m.move; }) };
+    });
     return { ok: true, stages: stages, moves: moves.map(function (m) { return m.move; }) };
   }
 
@@ -666,7 +692,7 @@
     FACE_ORDER: FACE_ORDER, FACE_INDEX: FACE_INDEX, FACELETS: FACELETS,
     MOVES: MOVES, ALL_MOVES: ALL_MOVES, ALGS: ALGS,
     CORNERS: CORNERS, EDGES: EDGES,
-    solve: solve, validate: validate, isSolved: isSolved,
+    solve: solve, tidyTurns: tidyTurns, validate: validate, isSolved: isSolved,
     solvedState: solvedState, applyMoves: applyMoves, applyRotation: applyRotation,
     fromFaceString: fromFaceString, toFaceString: toFaceString,
     randomScramble: randomScramble, parse: parse, inverse: inverse, seqPerm: seqPerm,
