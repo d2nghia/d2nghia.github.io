@@ -1,0 +1,362 @@
+{
+  "F2 R F' D' R2 B2": {
+    "cross": "F' U' L2 B2 R",
+    "corners": "B U B' U' B U B' U' B U B' U' B U B' U2 B' U' B F U2 F' U' F U F' U R U2 R' U' R U R'",
+    "belt": "U L U' L' U' B' U B U' R' U R U B U' B' U F U' F' U' L' U L U' R U' R' U' F' U F",
+    "yellowCross": "U F R U R' U' F'",
+    "yellowFace": "R U2 R' U' R U' R2",
+    "cornerPlace": "F R' B2 R F' R' B2 R F R' B2 R F' R' B2 R2",
+    "lastEdges": "U R2 U R U R' U' R' U' R' U R' U'"
+  },
+  "U' U2 R D2 U U' L U R' B' R2": {
+    "cross": "D2 R2 L2 F' D2 R' D2",
+    "corners": "U R' U' R U' L U L' F U2 F' U' F U F' U R U2 R' U' R U R'",
+    "belt": "U F U' F' U' L' U L U2 B U' B' U' R' U R U' B' U B U L U' L'",
+    "yellowCross": "F R U R' U' F' U2 F R U R' U' R U R' U' F'",
+    "yellowFace": "R U R' U R U2 R' U' R U2 R' U' R U' R2",
+    "cornerPlace": "F R' B2 R F' R' B2 R2 U R' F R' B2 R F' R' B2 R2",
+    "lastEdges": "U2 R2 U R U R' U' R' U' R' U R' U2"
+  },
+  "U L2 F2 U2 B": {
+    "cross": "B' U2 L2 F2",
+    "corners": "U L U2 L' U' L U L' F' U' F U F U2 F' U' F U F'",
+    "belt": "U L U' L' U' B' U B U F' U F U R U' R'",
+    "yellowCross": "F R U R' U' F'",
+    "yellowFace": "U' R U2 R' U' R U' R' U R U R' U R U2",
+    "cornerPlace": "B' R F2 R' B R F2 R2 U",
+    "lastEdges": "R2 U R U R' U' R' U' R' U R' U R2 U R U R' U' R' U' R' U R'"
+  },
+  "R' R B U' L F F2 L' B D2 L2 R2 R2 F2 U' B R D U2 U F2 L2 R' R2 L'": {
+    "cross": "R D2 B' D2 B",
+    "corners": "R U R' U' R U R' U2 R' U' R U L U2 L' U' L U L' U2 F U2 F' U' F U F'",
+    "belt": "L' U L U F U' F' U' R' U R U B U' B' U B' U B U L U' L' U R U' R' U' F' U F U' R U' R' U' F' U F2",
+    "yellowCross": "R U R' U' F' U2 F R U R' U' R U R' U' F'",
+    "yellowFace": "R U R' U R U2 R' U R U2 R' U' R U' R'",
+    "cornerPlace": "U R B' R F2 R' B R F2",
+    "lastEdges": "U R U R' U' R' U' R' U R' U2"
+  },
+  "L' R D2 R2 R F' D D' D' D R F' R2 F F2 U' L' B L2 U2 L' B L F2 D' B'": {
+    "cross": "R2 F D L D' U B' R B D F D' L",
+    "corners": "R' U' R2 U R' U' R U R' U2 L U2 L' U' L U L' U F U2 F' U' F U F'",
+    "belt": "L U' L' U' B' U B U' B U' B' U' R' U R U2 L' U L U F U' F'",
+    "yellowCross": "U F R U R' U' F'",
+    "yellowFace": "",
+    "cornerPlace": "R B' R F2 R' B R F2 R2 U R' F R' B2 R F' R' B2 R2",
+    "lastEdges": "U2 R2 U R U R' U' R' U' R' U R' U2"
+  },
+  "L D R L2 R' R U' D2 R' F' R' R B' D U2 D' R D U2": {
+    "cross": "R' D' L2 B U' L2 U B' R B",
+    "corners": "R' U' R L U L' U' L U L' U' L U L' U' L U L' F U F' U' R U2 R' U' R U R'",
+    "belt": "L' U L U F U' F' U L U' L' U' B' U B U' F' U F U R U' R' U' R' U R U B U' B'",
+    "yellowCross": "F R U R' U' F' U2 F R U R' U' R U R' U' F'",
+    "yellowFace": "U R U R' U R U2 R' U2 R U2 R' U' R U' R'",
+    "cornerPlace": "U2",
+    "lastEdges": "R U' R U R U R U' R' U' R2 U'"
+  },
+  "B U' L2 R D R F2 L F2 B U D2 U' L' D' F' B' L": {
+    "cross": "R2 F' L D2 B' D' L D' B",
+    "corners": "U R' U' R U L U L' F' U' F2 U F'",
+    "belt": "U2 L U' L' U' B' U B U' L' U L U F U' F' U B U' B' U' R' U R U' B U' B' U' R' U R",
+    "yellowCross": "U F R U R' U' F'",
+    "yellowFace": "R U R' U R U2 R' U' R U2 R' U' R U' R2",
+    "cornerPlace": "F R' B2 R F' R' B2 R F R' B2 R F' R' B2 R' B' R F2 R' B R F2 R2",
+    "lastEdges": "U' R2 U R U R' U' R' U' R' U R' U R2 U R U R' U' R' U' R' U R'"
+  },
+  "B R' D2 D U U' U' L B D U' R L2 D U' R2 U'": {
+    "cross": "R' F B' L' U2 R2 U R B' R'",
+    "corners": "U R U R' F U2 F' U' F U F'",
+    "belt": "U2 R U' R' U' F' U F U2 B U' B' U' R' U R B' U B U L U' L'",
+    "yellowCross": "F R U R' U' F'",
+    "yellowFace": "R U R' U R U2 R' U R U R' U R U2 R2",
+    "cornerPlace": "F R' B2 R F' R' B2 R'",
+    "lastEdges": "U' R U R U R U' R' U' R2 U2"
+  },
+  "U2 F2 U U' R' D' U' D2 L L U2 F F' D F2 D2 D' R": {
+    "cross": "U' F2 D' R D' R' D2",
+    "corners": "R' U' R U F U F' B' U' B",
+    "belt": "R U' R' U' F' U F U' B U' B' U' R' U R U2 L' U L U F U' F' U L U' L' U' B' U B U' L U' L' U' B' U B",
+    "yellowCross": "U2 F R U R' U' R U R' U' F'",
+    "yellowFace": "U' R U R' U R U2 R' U R U R' U R U2 R2",
+    "cornerPlace": "F R' B2 R F' R' B2 R2 U2",
+    "lastEdges": "R U' R U R U R U' R' U' R2 U"
+  },
+  "U' R B F F' F2 B R F R2 D' L2 D' B' R2 U2 U' U2": {
+    "cross": "D2 U' L2 R2 B' R",
+    "corners": "B U2 B' U' B U B' R U R' U' R U R' B' U' B U F U F'",
+    "belt": "B' U B U L U' L' U2 R' U R U B U' B' U L' U L U F U' F' U' R U' R' U' F' U F",
+    "yellowCross": "U' F R U R' U' R U R' U' F'",
+    "yellowFace": "U R U R' U R U' R' U R U' R' U R U2",
+    "cornerPlace": "B' R F2 R' B R F2 R2 U R' F R' B2 R F' R' B2 R2",
+    "lastEdges": "U2 R2 U R U R' U' R' U' R' U R' U2"
+  },
+  "B' R2 U2 U F2 D2 F2 F' D F D F2 F' R2 U' B2": {
+    "cross": "B' U2 R2 D2 B D2",
+    "corners": "B U B' F U2 F' U' F U F' B' U' B U R U2 R' U' R U R'",
+    "belt": "U R U' R' U' F' U F U' B' U B U L U' L' U F U' F' U' L' U L U R' U R U B U' B'",
+    "yellowCross": "U' F R U R' U' R U R' U' F'",
+    "yellowFace": "R U2 R' U' R U' R' U R U R' U R U2 R2",
+    "cornerPlace": "F R' B2 R F' R' B2 R2 U R' F R' B2 R F' R' B2 R2",
+    "lastEdges": "U' R2 U R U R' U' R' U' R' U R' U R2 U R U R' U' R' U' R' U R'"
+  },
+  "R' D' L B' F' U' U F R2 F' U' D2": {
+    "cross": "B2 L F' R' U F' L F",
+    "corners": "U' R' U' R F U F' R U2 R' U' R U R' L U2 L' U' L U L'",
+    "belt": "U' B' U B U L U' L' U R U' R' U' F' U F2 U' F' U' L' U L U2 R U' R' U' F' U F",
+    "yellowCross": "U F R U R' U' R U R' U' F'",
+    "yellowFace": "U' R U R' U R U2",
+    "cornerPlace": "B' R F2 R' B R F2 R2",
+    "lastEdges": "U' R2 U R U R' U' R' U' R' U R' U R2 U R U R' U' R' U' R' U R'"
+  },
+  "L2 F U2 R2 R2 U' R' R2 L' R D2 D' B' D2 F F D' B' B' D": {
+    "cross": "D R2 L F' U B L' B'",
+    "corners": "R' U' R U2 B' U' B R U R' L' U' L R U2 R' U' R U R'",
+    "belt": "U R U' R' U' F' U F U B U' B' U' R' U R B' U B U L U' L' U' L' U L U F U' F' U L' U L U F U'",
+    "yellowCross": "R U R' U' F' U2 F R U R' U' R U R' U' F'",
+    "yellowFace": "U R U R' U R U2 R",
+    "cornerPlace": "",
+    "lastEdges": "U R U R' U' R' U' R' U R' U2"
+  },
+  "F2 F' B2 R D L2 D2 F2 U'": {
+    "cross": "D U B2 R2 F2 R' F'",
+    "corners": "B' U' B U2 R U R' B U2 B' U' B U B' F U2 F' U' F U F' B U2 B' U' B U B'",
+    "belt": "U2 F U' F' U' L' U L U2 B' U B U L U' L' U B U' B' U' R' U R2 U' R' U' F' U F2",
+    "yellowCross": "R U R' U' R U R' U' F'",
+    "yellowFace": "U R U R' U R U2 R' U' R U R' U R U2",
+    "cornerPlace": "B' R F2 R' B R F2 R2 U R' F R' B2 R F' R' B2 R2",
+    "lastEdges": "U R U' R U R U R U' R' U' R2 U'"
+  },
+  "L2 U2 B2 D' D' L2 B R2 D B2 U' L2 F2 R U U2 R' R2": {
+    "cross": "F' U2 B2 D' F D",
+    "corners": "L U L' U B U B' U L' U' L U' F' U' F",
+    "belt": "U' F' U F U R U' R' U R' U R U B U' B' U' L' U L U F U' F' U L' U L U F U' F' U L U' L' U' B' U B U' L U' L' U' B' U B",
+    "yellowCross": "F R U R' U' F' U2 F R U R' U' R U R' U' F'",
+    "yellowFace": "R U R' U R U2 R' U R U2 R' U' R U' R2",
+    "cornerPlace": "F R' B2 R F' R' B2 R F R' B2 R F' R' B2 R2",
+    "lastEdges": "U' R2 U R U R' U' R' U' R' U R' U"
+  },
+  "R2 B' R L2 D' B2 L' B R' R": {
+    "cross": "D2 L' B U' F L F",
+    "corners": "U' B U B' U F' U' F U L U2 L' U' L U L' U2 F U F'",
+    "belt": "U' F U' F' U' L' U L U' F' U F U R U' R' U' B' U B U L U' L' U B U' B' U' R' U R U' B U' B' U' R' U R",
+    "yellowCross": "U2 F R U R' U' R U R' U' F'",
+    "yellowFace": "R U2 R' U' R U' R'",
+    "cornerPlace": "U R B' R F2 R' B R F2 R2 U'",
+    "lastEdges": "R U' R U R U R U' R' U' R2 U' R U' R U R U R U' R' U' R2"
+  },
+  "F2 U' L' R2": {
+    "cross": "R2 L U F2",
+    "corners": "",
+    "belt": "",
+    "yellowCross": "",
+    "yellowFace": "",
+    "cornerPlace": "",
+    "lastEdges": ""
+  },
+  "B' D2 B2 B U' R' B' U2 D2 F2 D2 R R2 F' U2 U R2 B' R": {
+    "cross": "D2 L D2 F D2 L F' L'",
+    "corners": "F' U' F R' U' R U' L' U' L U B' U' B",
+    "belt": "U' F' U F U R U' R' U' F U' F' U' L' U L U B U' B' U' R' U R U2 L U' L' U' B' U B",
+    "yellowCross": "F R U R' U' F'",
+    "yellowFace": "R U R' U R U2 R' U R U2 R' U' R U' R2",
+    "cornerPlace": "F R' B2 R F' R' B2",
+    "lastEdges": "U R U R' U' R' U' R' U R' U' R2 U R U R' U' R' U' R' U R'"
+  },
+  "D2 F D' U U' U2 R' L2 R2 R D L2 D2 L' L F2 D2 L2": {
+    "cross": "D2 U F2 D2 F' D2",
+    "corners": "U' F' U' F B U2 B' U' B U B' U L U L'",
+    "belt": "U' L' U L U F U' F' U' B U' B' U' R' U R U2 L U' L' U' B' U B",
+    "yellowCross": "U2 F R U R' U' R U R' U' F'",
+    "yellowFace": "R U R' U R U' R' U R U2 R2",
+    "cornerPlace": "F R' B2 R F' R' B2 R F R' B2 R F' R' B2 R2",
+    "lastEdges": "U R2 U R U R' U' R' U' R' U R' U'"
+  },
+  "B2 F2 B' L2 R F' F2 U D' L2 L2 D F' F R' D2 R2 F B B2 L": {
+    "cross": "D2 U2 R2 L2 F' U L'",
+    "corners": "U2 L' U' L U L' B U B' F U F' U' R U R'",
+    "belt": "U' F' U F U R U' R' U2 B U' B' U' R' U R U' B' U B U L U' L' U' L' U L U F U' F' U L' U L U F U' F'",
+    "yellowCross": "U2 F R U R' U' R U R' U' F'",
+    "yellowFace": "R U R' U R U' R' U R U' R' U R U2 R2",
+    "cornerPlace": "F R' B2 R F' R' B2 R2 U2",
+    "lastEdges": "R U' R U R U R U' R' U' R2 U'"
+  },
+  "D2 U R B B' F2 L2 L2 B2 D2": {
+    "cross": "L U2 F2 B",
+    "corners": "U' B U' F U F'",
+    "belt": "U2 L' U L U F U' F' U' R U' R' U' F' U F L U' L' U' B' U B",
+    "yellowCross": "F R U R' U' F' U2 F R U R' U' R U R' U' F'",
+    "yellowFace": "R U R' U R U2",
+    "cornerPlace": "B' R F2 R' B R F2 R F R' B2 R F' R' B2 R2",
+    "lastEdges": "U R U' R U R U R U' R' U' R2 U' R U' R U R U R U' R' U' R2"
+  },
+  "R D2 L U L2 L F2 B2 F' L' D D R U2 F' R B D' F D": {
+    "cross": "R F2 B",
+    "corners": "U' B F' U' F U' L' U' L",
+    "belt": "R' U R U B U' B' U2 F U' F' U' L' U L U F' U F U R U' R' U' B' U B U L U' L'",
+    "yellowCross": "U2 F R U R' U' R U R' U' F'",
+    "yellowFace": "R U2 R' U' R U' R2",
+    "cornerPlace": "F R' B2 R F' R' B2 R F R' B2 R F' R' B2 R2",
+    "lastEdges": "U R2 U R U R' U' R' U' R' U R' U'"
+  },
+  "B' D' F2 F' B2 F' L F' F R2 F' U' L' U R D2 F2 F F2 L F B' R' F2 U' F2 R F'": {
+    "cross": "D' U' B' R U' B L' D' R D",
+    "corners": "R U R' U R' U' R U B' U' B U L' U' L",
+    "belt": "U' B' U B U L U' L' U2 R U' R' U' F' U F2 U' F' U' L' U L",
+    "yellowCross": "F R U R' U' F' U2 F R U R' U' R U R' U' F'",
+    "yellowFace": "U' R U R' U R U2 R' U R U R' U R U2 R2",
+    "cornerPlace": "F R' B2 R F' R' B2",
+    "lastEdges": "U R U R' U' R' U' R' U R' U' R2 U R U R' U' R' U' R' U R'"
+  },
+  "L2 D2 D2 D' R R R F R' R2 B2 L L2 D' R D' F' U2": {
+    "cross": "D' L' F' U F R' F'",
+    "corners": "B U B' U B' U' B U F U F' R U2 R' U' R U R2",
+    "belt": "U R U B U' B' U' L' U L U F U' F' U R U' R' U' F' U F U' R U' R' U' F' U F U L U' L' U' B' U B U' L U' L' U' B' U B",
+    "yellowCross": "F R U R' U' F'",
+    "yellowFace": "U R U2 R' U' R U' R'",
+    "cornerPlace": "U2",
+    "lastEdges": "R U' R U R U R U' R' U' R2 U' R U' R U R U R U' R' U' R2"
+  },
+  "F' B2 D R2 R' U D2 L2 R' F' D B' U' F2 R' D' L' D' D2 U' D' D D' D' B2 U'": {
+    "cross": "D R2 B' D' B D2 B D' R",
+    "corners": "U B' U' B U' F' U' F B U B' F U2 F' U' F U F'",
+    "belt": "U L U' L' U' B' U B U' R U' R' U' F' U F U L' U L U F U' F' U2 B U' B' U' R' U R",
+    "yellowCross": "U F R U R' U' R U R' U' F'",
+    "yellowFace": "R U2 R' U' R U' R' U' R U R' U R U2 R2",
+    "cornerPlace": "F R' B2 R F' R' B2 R F R' B2 R F' R' B2 R2",
+    "lastEdges": ""
+  },
+  "F' F R2 F' R L R2 L' U' R2 U L2 U' R R L F2 F2 B' B' U' L2 R' L' F U": {
+    "cross": "L' B U2 F L F",
+    "corners": "U F U2 F' U' F U F' U R U R2 U' R L U L' B U B'",
+    "belt": "U R U' R' U' F' U F U B' U B U L U' L' U2 R' U R U B U' B' U' L' U L U F U' F' U L' U L U F U' F'",
+    "yellowCross": "U F R U R' U' F'",
+    "yellowFace": "R U R' U R U2 R' U R U2 R' U' R U'",
+    "cornerPlace": "B' R F2 R' B R F2 R2 U R' F R' B2 R F' R' B2 R2",
+    "lastEdges": "U' R2 U R U R' U' R' U' R' U R' U"
+  },
+  "R R' U B' D2 B D'": {
+    "cross": "D B' D2 B",
+    "corners": "",
+    "belt": "",
+    "yellowCross": "",
+    "yellowFace": "",
+    "cornerPlace": "U'",
+    "lastEdges": ""
+  },
+  "R' L' D' F2 D F' F D2 F2 B U2 L' D' U R U' L D L2 R' L L2": {
+    "cross": "U' B2 U R' F R'",
+    "corners": "L U L' U' B U2 B' U' B U B' U F U2 F' U' F U F' U F' U' F",
+    "belt": "U' L' U L U F U' F' U' R U' R' U' F' U F U L U' L' U' B' U B U R' U R U B U' B'",
+    "yellowCross": "U' F R U R' U' R U R' U' F'",
+    "yellowFace": "U R U R' U R U2 R2",
+    "cornerPlace": "F R' B2 R F' R' B2 R F R' B2 R F' R' B2 R2",
+    "lastEdges": "U' R U' R U R U R U' R' U' R2 U"
+  },
+  "U R U'": {
+    "cross": "",
+    "corners": "U R'",
+    "belt": "",
+    "yellowCross": "",
+    "yellowFace": "",
+    "cornerPlace": "U'",
+    "lastEdges": ""
+  },
+  "F2 L' R2 F F F2 D' F D' B2 L' B D2 L2 D2 R R L U' D' F' R U2 F' L' D2 U2 R2 F'": {
+    "cross": "U L2 U2 R' F U' R2 D L D'",
+    "corners": "U L' U' L U B U2 B' U' B U B' U2 B' U' B U' R U2 R' U' R U R'",
+    "belt": "U2 B U' B' U' R' U R U F' U F U R U' R' U2 F U' F' U' L' U L U L U' L' U' B' U B U' L U' L' U' B' U B",
+    "yellowCross": "F R U R' U' R U R' U' F'",
+    "yellowFace": "R U R' U R U2",
+    "cornerPlace": "B' R F2 R' B R F2 R F R' B2 R F' R' B2 R2",
+    "lastEdges": "U2 R U' R U R U R U' R' U' R2 U2"
+  },
+  "B' B2 R2 F2 R D D L2 B2 B' R' L": {
+    "cross": "F2 D2 R D2 B' R B",
+    "corners": "U L' U' L U R U2 R' U' R U R' B U2 B' U' B U B'",
+    "belt": "U2 L U' L' U' B' U B U F U' F' U' L' U L U2 R' U R U B U' B' U R U' R' U' F' U F U' R U' R' U' F' U F2",
+    "yellowCross": "R U R' U' F'",
+    "yellowFace": "R U R' U R U2 R' U' R U R' U R U2",
+    "cornerPlace": "B' R F2 R' B R F2 R2 U R' F R' B2 R F' R' B2 R2",
+    "lastEdges": "U R U' R U R U R U' R' U' R2 U' R U' R U R U R U' R' U' R2"
+  },
+  "L2 F B U' D2 U2 L2 R R2 F2 D F' U' R' B2 B' B B' R2 L D B' D2": {
+    "cross": "D' L U' R2 D L D'",
+    "corners": "R' U' R L U2 L' U' L U L' U' R U2 R' U' R U R' U' F U F'",
+    "belt": "U B U' B' U' R' U R U' R U' R' U' F' U F U' L' U L U F U' F' U L' U L U F U' F'",
+    "yellowCross": "U F R U R' U' R U R' U' F'",
+    "yellowFace": "R U2 R' U' R U' R' U R U R' U R U2 R2",
+    "cornerPlace": "F R' B2 R F' R' B2 R F R' B2 R F' R' B2 R' B' R F2 R' B R F2 R2",
+    "lastEdges": "U' R2 U R U R' U' R' U' R' U R' U"
+  },
+  "R2 D' F' R' D' F R2 F' B2 U D' R' U L2 F F": {
+    "cross": "D' L D U R B' R'",
+    "corners": "U B' U' B2 U2 B' U' B U B' R U2 R' U' R U R' U F U F'",
+    "belt": "U' L' U L U F U' F' B U' B' U' R' U R U F' U F U R U' R'",
+    "yellowCross": "U2 F R U R' U' R U R' U' F'",
+    "yellowFace": "U' R U2 R' U' R U'",
+    "cornerPlace": "B' R F2 R' B R F2 R2 U R' F R' B2 R F' R' B2 R2",
+    "lastEdges": "U2 R U' R U R U R U' R' U' R2 U2"
+  },
+  "B' D2 B F2 B' B D2 U2 B2 F' R2 L D2 D' B L'": {
+    "cross": "R2 B2 U2 F' L D2 B' D2",
+    "corners": "U R' U' R U L U2 L' U' L U L' R U2 R' U' R U R'",
+    "belt": "U2 B' U B U L U' L' U' L' U L U F U' F' U' R U' R' U' F' U F U' R' U R U B U' B'",
+    "yellowCross": "U F R U R' U' R U R' U' F'",
+    "yellowFace": "U R U R' U R U2 R' U' R U R' U R U2",
+    "cornerPlace": "B' R F2 R' B R F2 R2 U2",
+    "lastEdges": "R2 U R U R' U' R' U' R' U R' U' R2 U R U R' U' R' U' R' U R'"
+  },
+  "U F D' B'": {
+    "cross": "D F' D' B D",
+    "corners": "B' U' B L' U' L F' U' F U' B' U' B",
+    "belt": "U' R U' R' U' F' U F U2 B' U B U L U' L' U' F U' F' U' L' U L",
+    "yellowCross": "F R U R' U' F' U2 F R U R' U' R U R' U' F'",
+    "yellowFace": "R U R' U R U2 R' U R U2 R' U' R U' R'",
+    "cornerPlace": "U2",
+    "lastEdges": ""
+  },
+  "F' B R2 U2 L' F2 D' R2 F2 F' L' U' L U' F2 F R2 D' L L2 R'": {
+    "cross": "D2 B2 R' F R",
+    "corners": "U L U2 L' U' L U L' F U2 F' U' F U F2 U' F R' U' R U2 R U R'",
+    "belt": "U2 L U' L' U' B' U B U R U' R' U' F' U F U' R' U R U B U' B' U' F U' F' U' L' U L",
+    "yellowCross": "U2 F R U R' U' R U R' U' F'",
+    "yellowFace": "R U2 R' U' R U' R' U' R U R' U R U2 R",
+    "cornerPlace": "",
+    "lastEdges": "U R U R' U' R' U' R' U R'"
+  },
+  "F D2 B2 U' D' B2 L' U2 B2 D": {
+    "cross": "D2 U' R2 D L D' U R' F R",
+    "corners": "F U F' U' F U F' U' F U F' U' F U F' U2 L U L' U' B U2 B' U' B U B'",
+    "belt": "U B U' B' U' R' U R U' L U' L' U' B' U B U' L' U L U F U' F' U R U' R' U' F' U F U' R U' R' U' F' U F",
+    "yellowCross": "U F R U R' U' F'",
+    "yellowFace": "R U R' U R U2 R' U' R U2 R' U' R U'",
+    "cornerPlace": "B' R F2 R' B R F2 R2",
+    "lastEdges": "U2 R2 U R U R' U' R' U' R' U R' U2"
+  },
+  "F' R B R F D2 R": {
+    "cross": "R F U2 L B L",
+    "corners": "R U2 R' U' R U R' L U L' U2 R' U' R U' F U2 F' U' F U F'",
+    "belt": "U B U' B' U' R' U R U2 L U' L' U' B' U B U2 F U' F' U' L' U L U2 R U' R' U' F' U F2",
+    "yellowCross": "R U R' U' R U R' U' F'",
+    "yellowFace": "U' R U R' U R U2 R' U R U2 R' U' R U' R2",
+    "cornerPlace": "F R' B2 R F' R' B2 R2 U2",
+    "lastEdges": "R2 U R U R' U' R' U' R' U R' U R2 U R U R' U' R' U' R' U R'"
+  },
+  "R' B' L' F2 U'": {
+    "cross": "U F2 L B R",
+    "corners": "",
+    "belt": "",
+    "yellowCross": "",
+    "yellowFace": "",
+    "cornerPlace": "",
+    "lastEdges": ""
+  },
+  "L2 F2 L R' L2 D B L' B' R2 R2 U D B2 D B2 L D2 D L' F2 F2 R' L2 R U R2 R L B": {
+    "cross": "R2 D2 F D L D",
+    "corners": "U2 R' U' R L U2 L' U' L U L' R U2 R' U' R U R' U2 L' U' L",
+    "belt": "F' U F U R U' R' B' U B U L U' L' U B U' B' U' R' U R U2 F U' F' U' L' U L",
+    "yellowCross": "F R U R' U' R U R' U' F'",
+    "yellowFace": "U' R U R' U R U2 R' U R U2 R' U' R U' R'",
+    "cornerPlace": "U R B' R F2 R' B R F2 R2",
+    "lastEdges": "U R2 U R U R' U' R' U' R' U R' U'"
+  }
+}
