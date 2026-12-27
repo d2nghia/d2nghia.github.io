@@ -8,6 +8,12 @@
   'use strict';
   var COLOURS = { w: 'white', y: 'yellow', g: 'green', b: 'blue', r: 'red', o: 'orange' };
   var GOALS = ['cross', 'corners', 'belt', 'yellowCross', 'yellowFace', 'cornerPlace', 'lastEdges'];
+  // Links store these by position, so only ever add to the end of a list.
+  var APPROACHES = [
+    { id: 'layers', goals: GOALS },
+    { id: 'cfop', goals: ['cross', 'pairs', 'yellowFace', 'lastLayer'] },
+    { id: 'short', goals: ['short'] }
+  ];
   var STORE = 'cube-coach/progress1';
   var MAX_MOVES = 2048;
   var NAMES = [null, 'white', 'yellow', 'green', 'blue', 'red', 'orange'];
@@ -39,31 +45,36 @@
     return out;
   }
 
+  function tidyLesson(lesson) {
+    // Tidy each side of the saved step on its own: the cube in the child's hands
+    // is exactly at that step, so no turn may be merged across it.
+    var before = tidyQuarters(lesson.moves.slice(0, lesson.cursor), lesson.targets.slice(0, lesson.cursor));
+    var after = tidyQuarters(lesson.moves.slice(lesson.cursor), lesson.targets.slice(lesson.cursor));
+    return { moves: before.moves.concat(after.moves), targets: before.targets.concat(after.targets), cursor: before.moves.length };
+  }
+
   function restoreLesson(names, moves, targets, cursor) {
     if (names.some(function (name) { return !name; })) return null;
     var faceColour = L.FACE_ORDER.map(function (_, i) { return names[i * 9 + 4]; });
     if (new Set(faceColour).size !== 6) return null;
     var start = Int8Array.from(names, function (name) { return faceColour.indexOf(name); });
     if (!L.validate(start).ok || !L.isSolved(L.applyMoves(start, moves))) return null;
-    // Tidy each side of the saved step on its own: the cube in the child's hands
-    // is exactly at that step, so no turn may be merged across it.
-    var before = tidyQuarters(moves.slice(0, cursor), targets.slice(0, cursor));
-    var after = tidyQuarters(moves.slice(cursor), targets.slice(cursor));
+    var lesson = tidyLesson({ moves: moves, targets: targets, cursor: cursor });
     return { view: 'coach', names: names, session: {
-      start: start, faceColour: faceColour, moves: before.moves.concat(after.moves),
-      targets: before.targets.concat(after.targets), cursor: before.moves.length
+      start: start, faceColour: faceColour, approach: 'layers', others: {},
+      moves: lesson.moves, targets: lesson.targets, cursor: lesson.cursor
     } };
   }
 
   function decodeCompact(value) {
-    if (!/^[23]\.[A-Za-z0-9_-]+$/.test(value) || value.length > 2500) return null;
+    if (!/^[234]\.[A-Za-z0-9_-]+$/.test(value) || value.length > (value[0] === '4' ? 7500 : 2500)) return null;
     try {
       var data = value.slice(2);
       var bytes = Array.from(atob(data.replace(/-/g, '+').replace(/_/g, '/')), function (c) { return c.charCodeAt(0); });
       if (bytes.length < (value[0] === '2' ? 23 : 3) || base64(bytes) !== data) return null;
       var crc = bytes[bytes.length - 2] * 256 + bytes[bytes.length - 1];
       bytes = bytes.slice(0, -2);
-      if (checksum(bytes) !== crc) return null;
+      if (checksum(value[0] === '4' ? [4].concat(bytes) : bytes) !== crc) return null;
       var offset = 0;
       function read(width) {
         if (offset + width > bytes.length * 8) throw new Error('Incomplete progress');
@@ -73,8 +84,8 @@
       }
       var view = VIEWS[read(2)], names = [];
       if (!view) return null;
-      if (value[0] === '3') {
-        var progress = readCompressed(view, read);
+      if (value[0] !== '2') {
+        var progress = value[0] === '3' ? readCompressed(view, read) : readApproaches(view, read);
         if (bytes.length !== Math.ceil(offset / 8) || read(bytes.length * 8 - offset) !== 0) return null;
         return progress;
       }
@@ -169,20 +180,90 @@
 
   function readCompressed(view, read) {
     if (view !== 'coach') return { view: view, names: readSymbols(54, 3, NAMES.length, read).map(function (n) { return NAMES[n]; }) };
+    var colours = readCentres(read), lesson = readTurns(GOALS, read);
+    return restoreFromTurns(colours, lesson);
+  }
+
+  function readCentres(read) {
     var colours = [];
     for (var i = 0; i < 6; i++) {
       var colour = NAMES[read(3)];
       if (!colour || colours.indexOf(colour) >= 0) throw new Error('Invalid centres');
       colours.push(colour);
     }
+    return colours;
+  }
+
+  function readTurns(goals, read) {
     var cursor = read(12), count = read(12);
     if (count > MAX_MOVES || cursor > count) throw new Error('Invalid step');
-    var moves = readSymbols(count, 4, MOVES.length, read).map(function (m) { return MOVES[m]; });
-    var targets = readSymbols(count, 3, GOALS.length, read).map(function (g) { return GOALS[g]; });
+    return {
+      cursor: cursor,
+      moves: readSymbols(count, 4, MOVES.length, read).map(function (m) { return MOVES[m]; }),
+      targets: readSymbols(count, 3, goals.length, read).map(function (g) { return goals[g]; })
+    };
+  }
+
+  function writeTurns(lesson, goals, write) {
+    if (lesson.moves.length > MAX_MOVES || lesson.targets.length !== lesson.moves.length || lesson.cursor > lesson.moves.length ||
+        lesson.targets.some(function (g) { return goals.indexOf(g) < 0; })) throw new Error('Invalid lesson');
+    write(lesson.cursor, 12); write(lesson.moves.length, 12);
+    writeSymbols(lesson.moves.map(function (m) { return MOVES.indexOf(m); }), 4, write);
+    writeSymbols(lesson.targets.map(function (g) { return goals.indexOf(g); }), 3, write);
+  }
+
+  function restoreFromTurns(colours, lesson) {
     // The exact saved solution uniquely determines its starting cube. Keeping
     // the centres preserves the child's colours without storing 54 duplicates.
-    var start = L.applyMoves(L.solvedState(), L.inverse(moves));
-    return restoreLesson(Array.from(start, function (face) { return colours[face]; }), moves, targets, cursor);
+    var start = L.applyMoves(L.solvedState(), L.inverse(lesson.moves));
+    return restoreLesson(Array.from(start, function (face) { return colours[face]; }), lesson.moves, lesson.targets, lesson.cursor);
+  }
+
+  /** Version 4: the approach being followed, and the place kept in each other one. */
+  function readApproaches(view, read) {
+    if (view !== 'coach') return null;
+    var colours = readCentres(read), current = APPROACHES[read(2)], lessons = {};
+    if (!current) return null;
+    APPROACHES.forEach(function (approach) {
+      if (read(1)) lessons[approach.id] = readTurns(approach.goals, read);
+    });
+    if (!lessons[current.id]) return null;
+    var progress = restoreFromTurns(colours, lessons[current.id]);
+    if (!progress) return null;
+    var session = progress.session;
+    session.approach = current.id;
+    for (var id in lessons) {
+      if (id === current.id) continue;
+      if (!L.isSolved(L.applyMoves(session.start, lessons[id].moves))) return null;
+      session.others[id] = tidyLesson(lessons[id]);
+    }
+    return progress;
+  }
+
+  function encodeApproaches(progress) {
+    var s = progress.session, out = bitWriter(), write = out.write;
+    write(VIEWS.indexOf('coach'), 2);
+    s.faceColour.forEach(function (name) { write(NAMES.indexOf(name), 3); });
+    write(APPROACHES.findIndex(function (a) { return a.id === s.approach; }), 2);
+    APPROACHES.forEach(function (approach) {
+      var lesson = approach.id === s.approach ? s : s.others[approach.id];
+      write(lesson ? 1 : 0, 1);
+      if (lesson) writeTurns(lesson, approach.goals, write);
+    });
+    var crc = checksum([4].concat(out.bytes));
+    return '#p=4.' + base64(out.bytes.concat(crc >> 8, crc & 255));
+  }
+
+  function bitWriter() {
+    var bytes = [], offset = 0;
+    return { bytes: bytes, write: function (value, width) {
+      if (!Number.isInteger(value) || value < 0 || value >= Math.pow(2, width)) throw new Error('Invalid progress');
+      while (width--) {
+        var at = offset >> 3;
+        bytes[at] = (bytes[at] || 0) | (((value >> width) & 1) << (7 - (offset & 7)));
+        offset++;
+      }
+    } };
   }
 
   function decode(hash) {
@@ -215,15 +296,7 @@
     // Version 2: view (2 bits), colours (54 x 3), then for lessons cursor/count
     // (12 bits each) and moves/goals (4 + 3 bits per turn), plus a CRC-16.
     // Packing first makes Base64 genuinely shorter than encoding query text.
-    var bytes = [], offset = 0;
-    function write(value, width) {
-      if (!Number.isInteger(value) || value < 0 || value >= Math.pow(2, width)) throw new Error('Invalid progress');
-      while (width--) {
-        var at = offset >> 3;
-        bytes[at] = (bytes[at] || 0) | (((value >> width) & 1) << (7 - (offset & 7)));
-        offset++;
-      }
-    }
+    var out = bitWriter(), bytes = out.bytes, write = out.write;
     write(VIEWS.indexOf(progress.view), 2);
     if (progress.names.length !== 54) throw new Error('Invalid cube');
     progress.names.forEach(function (name) { write(NAMES.indexOf(name), 3); });
@@ -242,24 +315,19 @@
   }
 
   function encode(progress) {
-    // Keep v2 as a fallback when compression would make the URL longer.
-    var packed = encodePacked(progress), bytes = [], offset = 0;
-    function write(value, width) {
-      while (width--) {
-        var at = offset >> 3;
-        bytes[at] = (bytes[at] || 0) | (((value >> width) & 1) << (7 - (offset & 7)));
-        offset++;
-      }
+    // Lessons that only ever used the beginner's method keep the shorter link.
+    if (progress.view === 'coach' && (progress.session.approach !== 'layers' || Object.keys(progress.session.others).length)) {
+      return encodeApproaches(progress);
     }
+    // Keep v2 as a fallback when compression would make the URL longer.
+    var packed = encodePacked(progress), out = bitWriter(), bytes = out.bytes, write = out.write;
     write(VIEWS.indexOf(progress.view), 2);
     if (progress.view === 'coach') {
       var s = progress.session, colours = progress.names.filter(function (_, i) { return i % 9 === 4; });
       var start = L.applyMoves(L.solvedState(), L.inverse(s.moves));
       if (new Set(colours).size !== 6 || progress.names.some(function (name, i) { return name !== colours[start[i]]; })) return packed;
       colours.forEach(function (name) { write(NAMES.indexOf(name), 3); });
-      write(s.cursor, 12); write(s.moves.length, 12);
-      writeSymbols(s.moves.map(function (m) { return MOVES.indexOf(m); }), 4, write);
-      writeSymbols(s.targets.map(function (g) { return GOALS.indexOf(g); }), 3, write);
+      writeTurns(s, GOALS, write);
     } else writeSymbols(progress.names.map(function (name) { return NAMES.indexOf(name); }), 3, write);
     var crc = checksum(bytes);
     bytes.push(crc >> 8, crc & 255);
@@ -270,7 +338,8 @@
   function fromSession(session, cursor) {
     return { view: 'coach', names: Array.from(session.start, function (face) { return session.faceColour[face]; }),
       session: { start: session.start, faceColour: session.faceColour, moves: session.moves,
-        targets: session.targets, cursor: cursor == null ? session.cursor : cursor } };
+        targets: session.targets, cursor: cursor == null ? session.cursor : cursor,
+        approach: session.approach || 'layers', others: session.others || {} } };
   }
 
   return { encode: encode, decode: decode, fromSession: fromSession, STORE: STORE };

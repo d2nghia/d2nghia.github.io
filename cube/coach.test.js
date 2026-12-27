@@ -131,6 +131,7 @@ function fixture({ app = false, reducedMotion = false, solved = false, scramble,
     }
   });
   const run = file => vm.runInContext(fs.readFileSync(path.join(__dirname, file), 'utf8'), context);
+  run('approaches.js');
   run('progress.js');
   run('validation.js');
   run('cubeview.js');
@@ -1719,4 +1720,82 @@ test('a square can keep its arrow outside any suggestion, as the centre picker n
   f.capture.pointAt([]);
   f.capture.look(-42, 0, false);
   assert.deepEqual(arrows(), [], 'nothing left to colour, nothing pointed at');
+});
+
+function pickApproach(f, id) {
+  f.get('coach-approach').value = id;
+  f.get('coach-approach').onchange();
+}
+const asking = f => !f.get('approach-confirm').hidden;
+const stepText = f => f.get('coach-progress').textContent;
+
+test('at the first step another approach starts at once, and layer by layer is the default', () => {
+  const f = fixture({ app: true, persistence: true, scramble: L.parse('R U F L D B') });
+  assert.equal(f.get('coach-approach').value, 'layers');
+  const total = f.get('coach-move-track').children.length;
+  pickApproach(f, 'cfop');
+  assert.equal(asking(f), false, 'Nothing is lost at the first step');
+  assert.deepEqual(f.coach.get(), f.initial, 'Every approach starts from the same cube');
+  assert.ok(f.get('coach-move-track').children.length < total);
+  assert.equal(P.decode(f.window.location.hash).session.approach, 'cfop');
+  while (!f.get('coach-next').hidden) f.advance();
+  assert.equal(L.isSolved(f.coach.get()), true);
+});
+
+test('part-way through, changing approach asks first, and declining changes nothing', () => {
+  const f = fixture({ app: true, persistence: true, scramble: L.parse('R U F L D B') });
+  f.advance(); f.advance();
+  const before = stepText(f), hash = f.window.location.hash, cube = f.coach.get();
+  const decline = [() => f.get('approach-confirm-no').onclick(),
+    () => f.listeners.keydown({ key: 'Escape', preventDefault() {} }),
+    () => f.get('approach-confirm').onclick({ target: f.get('approach-confirm') })];
+  for (const no of decline) {
+    pickApproach(f, 'short');
+    assert.equal(asking(f), true);
+    assert.equal(f.get('approach-confirm-text').textContent, LANG.t('approach.confirm.reset', { n: 3, step: 1 }));
+    assert.equal(f.get('coach-approach').value, 'layers', 'The box still names the approach on screen');
+    f.get('lang-switch').onclick();
+    for (const key of ['ArrowRight', 'ArrowLeft', ' ']) {
+      f.listeners.keydown({ key, target: f.get('approach-confirm-yes'), preventDefault() { assert.fail('Leave keys to the question'); } });
+    }
+    no();
+    assert.equal(asking(f), false);
+    assert.equal(stepText(f), before);
+    assert.equal(f.window.location.hash, hash);
+    assert.deepEqual(f.coach.get(), cube);
+  }
+});
+
+test('going back to an earlier approach returns to its step, also after opening the link elsewhere', () => {
+  const f = fixture({ app: true, persistence: true, scramble: L.parse('R U F L D B') });
+  function change(page, id) { pickApproach(page, id); assert.equal(asking(page), true); page.get('approach-confirm-yes').onclick(); assert.equal(asking(page), false); }
+  const places = {};
+  const remember = (page, id) => { places[id] = { text: stepText(page), cube: Array.from(page.coach.get()) }; };
+  for (let i = 0; i < 9; i++) f.advance();
+  remember(f, 'layers');
+  change(f, 'cfop');
+  assert.deepEqual(f.coach.get(), f.initial, 'A new approach starts at step 1');
+  assert.equal(f.document.activeElement, f.get('coach-next'), 'Keys move the steps again');
+  for (let i = 0; i < 5; i++) f.advance();
+  remember(f, 'cfop');
+  change(f, 'short');
+  f.advance(); f.advance();
+  remember(f, 'short');
+
+  const link = f.window.location.hash;
+  const elsewhere = fixture({ app: true, persistence: true, hash: link, autoSolve: false });
+  assert.equal(elsewhere.get('coach-approach').value, 'short');
+  for (const page of [f, elsewhere]) {
+    assert.equal(stepText(page), places.short.text);
+    for (const id of ['layers', 'cfop', 'short']) {
+      pickApproach(page, id);
+      assert.equal(page.get('approach-confirm-text').textContent,
+        LANG.t('approach.confirm.resume', { n: Number(stepText(page).match(/\d+/)[0]), step: Number(places[id].text.match(/\d+/)[0]) }));
+      page.get('approach-confirm-yes').onclick();
+      assert.equal(page.get('coach-approach').value, id);
+      assert.equal(stepText(page), places[id].text);
+      assert.deepEqual(Array.from(page.coach.get()), places[id].cube);
+    }
+    assert.equal(page.window.location.hash, link, 'Coming full circle gives the same link');
+  }
 });

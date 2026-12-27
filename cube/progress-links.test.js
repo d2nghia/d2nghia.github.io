@@ -1,6 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const C = require('./solver.js');
+const A = require('./approaches.js');
 const P = require('./progress.js');
 const GOALS = ['cross', 'corners', 'belt', 'yellowCross', 'yellowFace', 'cornerPlace', 'lastEdges'];
 
@@ -255,4 +256,45 @@ test('a link saved between a turn and its undo keeps the undo the child still ne
   assert.deepEqual(open(0).moves, []);
   assert.deepEqual(open(2).moves, []);
   assert.equal(open(2).cursor, 0);
+});
+
+function approachLesson(id, state) {
+  const moves = [], targets = [];
+  for (const stage of A.solve(id, state).stages) for (const move of stage.moves) {
+    for (let i = 0; i < (move.endsWith('2') ? 2 : 1); i++) { moves.push(move.replace('2', '')); targets.push(stage.key); }
+  }
+  return { moves, targets };
+}
+
+test('links keep the chosen approach and the step reached in every other one', () => {
+  const layers = lesson(C.parse("R U F L D B R2 U' F")), lessons = {};
+  for (const id of A.IDS) lessons[id] = approachLesson(id, layers.start);
+  for (const current of A.IDS) for (const kept of [[], A.IDS.slice(0, 1), A.IDS.slice(1), A.IDS]) {
+    const others = {};
+    for (const id of kept) if (id !== current) others[id] = { ...lessons[id], cursor: 3 + A.IDS.indexOf(id) };
+    for (const cursor of [0, 7, lessons[current].moves.length]) {
+      const session = { start: layers.start, faceColour: layers.faceColour, approach: current, others, ...lessons[current], cursor };
+      const hash = P.encode(P.fromSession(session)), opened = P.decode(hash);
+      assert.deepEqual(opened.session, session);
+      assert.match(hash, current === 'layers' && !Object.keys(others).length ? /^#p=[23]\./ : /^#p=4\./);
+      assert.ok(hash.length < 700, 'length ' + hash.length);
+    }
+  }
+});
+
+test('approach links reject damage, truncation, another version, and a place that does not solve the cube', () => {
+  const start = lesson(C.parse('R U F')).start, faceColour = lesson([]).faceColour;
+  const session = { start, faceColour, approach: 'short', ...approachLesson('short', start), cursor: 1,
+    others: { cfop: { ...approachLesson('cfop', start), cursor: 2 } } };
+  const hash = P.encode(P.fromSession(session)), alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  assert.ok(P.decode(hash));
+  for (let i = 5; i < hash.length; i++) {
+    const other = alphabet[(alphabet.indexOf(hash[i]) + 1) % 64];
+    assert.equal(P.decode(hash.slice(0, i) + other + hash.slice(i + 1)), null, 'character ' + i);
+  }
+  for (const invalid of [hash.slice(0, -1), hash + 'A', hash.replace('p=4', 'p=3'), hash.replace('p=4', 'p=5')]) {
+    assert.equal(P.decode(invalid), null);
+  }
+  session.others.cfop = { moves: ['R'], targets: ['cross'], cursor: 0 };
+  assert.equal(P.decode(P.encode(P.fromSession(session))), null);
 });

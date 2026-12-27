@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;800&family=M+PLUS+Rounded+1c:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261208a">
+<link rel="stylesheet" href="style.css?v=20261228a">
 </head>
 <body>
 <div class="wrap">
@@ -128,13 +128,32 @@
     </div>
 
     <div class="row center coach-controls" id="coach-controls">
+      <button class="btn ghost" id="coach-back" data-t="coach.undo" aria-keyshortcuts="ArrowLeft">Previous step</button>
+      <button class="btn" id="coach-next" data-t="coach.next" aria-keyshortcuts="ArrowRight">Next step</button>
+      <button class="btn" id="done-again" data-t="coach.done.button" hidden>Solve another one</button>
       <label class="loop-toggle" id="coach-loop-row">
         <input type="checkbox" id="coach-loop" checked>
         <span data-t="coach.loop">Show the turn over and over</span>
       </label>
-      <button class="btn ghost" id="coach-back" data-t="coach.undo" aria-keyshortcuts="ArrowLeft">Previous step</button>
-      <button class="btn" id="coach-next" data-t="coach.next" aria-keyshortcuts="ArrowRight">Next step</button>
-      <button class="btn" id="done-again" data-t="coach.done.button" hidden>Solve another one</button>
+      <label class="approach-choice">
+        <span data-t="coach.approach">How to solve it</span>
+        <select id="coach-approach">
+          <option value="layers" data-t="coach.approach.layers">Layer by layer (easiest to learn)</option>
+          <option value="cfop" data-t="coach.approach.cfop">CFOP (how speedcubers do it)</option>
+          <option value="short" data-t="coach.approach.short">Shortcut (worked out by the computer)</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="confirm-backdrop" id="approach-confirm" role="dialog" aria-modal="true" aria-labelledby="approach-confirm-title" aria-describedby="approach-confirm-text" hidden>
+      <div class="confirm-card">
+        <p class="confirm-title" id="approach-confirm-title" data-t="approach.confirm.title">Change how you solve it?</p>
+        <p class="small muted" id="approach-confirm-text"></p>
+        <div class="row center">
+          <button class="btn go" id="approach-confirm-yes" type="button" data-t="approach.confirm.yes">Change</button>
+          <button class="btn ghost" id="approach-confirm-no" type="button" data-t="approach.confirm.no">Stay here</button>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -146,12 +165,13 @@
   </footer>
 </div>
 
-<script src="lang.js?v=20261208a"></script>
+<script src="lang.js?v=20261228a"></script>
 <script src="solver.js?v=20261228a"></script>
-<script src="progress.js?v=20261228a"></script>
+<script src="approaches.js?v=20261228a"></script>
+<script src="progress.js?v=20261228b"></script>
 <script src="cubeview.js?v=20261208a"></script>
 <script src="capture.js?v=20261121d"></script>
 <script src="validation.js?v=20261124a"></script>
-<script src="app.js?v=20261228a"></script>
+<script src="app.js?v=20261228b"></script>
 </body>
 </html>

@@ -11,6 +11,7 @@
   'use strict';
   var L = window.CubeLib;
   var P = window.CubeProgress;
+  var A = window.CubeApproaches;
   var CHECK = window.CubeValidation;
   // Generate once; the resulting progress URL restores this cube on reload.
   var query = new URLSearchParams(window.location.search);
@@ -812,6 +813,23 @@
     solveAndTeach(report.state, report.centres.slice());
   }
 
+  /** A lesson at its first step, from a solver's result. */
+  function lessonFrom(result) {
+    // One numbered step is always one quarter turn. Keep repeated turns as
+    // separate actions, including the halfway state between them.
+    var moves = [], targets = [];
+    result.stages.forEach(function (stage) {
+      stage.moves.forEach(function (move) {
+        var count = move[1] === '2' ? 2 : 1;
+        for (var i = 0; i < count; i++) {
+          moves.push(count === 2 ? move[0] : move);
+          targets.push(stage.key);
+        }
+      });
+    });
+    return { moves: moves, targets: targets, cursor: 0 };
+  }
+
   /** Turn a checked cube into a lesson. */
   function solveAndTeach(state, faceColour) {
     // Use the child's most complete starting layer, whatever colour they chose.
@@ -825,19 +843,8 @@
       showCaptureIssue({ code: 'stuck', source: names.slice(), suggestions: [], groups: [] });
       return;
     }
-    // One numbered step is always one quarter turn. Keep repeated turns as
-    // separate actions, including the halfway state between them.
-    var moves = [], targets = [];
-    result.stages.forEach(function (stage) {
-      stage.moves.forEach(function (move) {
-        var count = move[1] === '2' ? 2 : 1;
-        for (var i = 0; i < count; i++) {
-          moves.push(count === 2 ? move[0] : move);
-          targets.push(stage.key);
-        }
-      });
-    });
-    session = { start: state, faceColour: faceColour, moves: moves, targets: targets, cursor: 0 };
+    session = { start: state, faceColour: faceColour, approach: 'layers', others: {} };
+    Object.assign(session, lessonFrom(result));
     startCoach();
   }
 
@@ -869,6 +876,8 @@
     if (!cubeView) cubeView = window.CubeView.create($('coach-cube'), session.faceColour);
     cubeView.colours(session.faceColour);
     session.cursor = cursor || 0;
+    closeApproach();
+    $('coach-approach').value = session.approach;
     startCoachChrome();
     show('coach');
     previewTurn();
@@ -901,6 +910,54 @@
     session.cursor = index;
     previewTurn();
     return true;
+  }
+
+  /* ================= choosing how to solve it =================
+   * Every approach starts from the same scrambled cube. Leaving one part-way
+   * keeps its turns and step in session.others, so going back picks it up there.
+   */
+  var pendingApproach = null;
+
+  function chooseApproach(id) {
+    if (!session || id === session.approach) return;
+    if (session.cursor === 0) { switchApproach(id); return; }
+    pendingApproach = id;
+    // Until the child agrees, the box keeps showing the approach on screen.
+    $('coach-approach').value = session.approach;
+    labelApproachConfirm();
+    $('approach-confirm').hidden = false;
+    $('approach-confirm-yes').focus({ preventScroll: true });
+  }
+  function labelApproachConfirm() {
+    var kept = session.others[pendingApproach];
+    $('approach-confirm-text').textContent = t(kept ? 'approach.confirm.resume' : 'approach.confirm.reset',
+      { n: session.cursor + 1, step: kept ? kept.cursor + 1 : 1 });
+  }
+  function closeApproach() {
+    pendingApproach = null;
+    $('approach-confirm').hidden = true;
+  }
+  function cancelApproach() {
+    closeApproach();
+    $('coach-approach').focus({ preventScroll: true });
+  }
+  function switchApproach(id) {
+    var lesson = session.others[id];
+    if (!lesson) {
+      var result = A.solve(id, session.start);
+      if (!result.ok) { startCoach(session.cursor); return; }
+      lesson = lessonFrom(result);
+    }
+    var others = Object.assign({}, session.others);
+    delete others[id];
+    // At the first step there is no place to keep.
+    if (session.cursor > 0) others[session.approach] = { moves: session.moves, targets: session.targets, cursor: session.cursor };
+    session = { start: session.start, faceColour: session.faceColour, approach: id, others: others,
+      moves: lesson.moves, targets: lesson.targets, cursor: lesson.cursor };
+    startCoach(session.cursor);
+    // Off the box, so the arrow keys and Space go back to moving through the steps.
+    var next = $('coach-next').hidden ? $('coach-back') : $('coach-next');
+    next.focus({ preventScroll: true });
   }
 
   function wireStepTrack() {
@@ -1082,7 +1139,10 @@
     labelResizeHandle();
     if (!$('screen-capture').hidden) setBrush(capPalette.get());
     if (captureIssue) renderCaptureIssue();
-    if (!$('screen-coach').hidden && session) { startCoachChrome(); render(); }
+    if (!$('screen-coach').hidden && session) {
+      startCoachChrome(); render();
+      if (pendingApproach) labelApproachConfirm();
+    }
   });
   tried = loadTried();
   renderTried();
@@ -1104,6 +1164,12 @@
       cubeView.demonstrate(session.moves[session.cursor], { loop: loopWanted() });
     }
   };
+  $('coach-approach').onchange = function () { chooseApproach(this.value); };
+  $('approach-confirm-yes').onclick = function () { if (pendingApproach) switchApproach(pendingApproach); };
+  $('approach-confirm-no').onclick = cancelApproach;
+  $('approach-confirm').onclick = function (e) {
+    if (e.target === $('approach-confirm')) cancelApproach();
+  };
   $('coach-next').onclick = function () { step(1); };
   $('coach-back').onclick = function () { step(-1); };
   $('done-again').onclick = function () {
@@ -1122,6 +1188,11 @@
     if (e.key === 'Escape' && !$('history-confirm').hidden) {
       closeReopen(true);
       e.preventDefault();
+      return;
+    }
+    if (!$('approach-confirm').hidden) {
+      // The question comes first: no key may move the lesson behind it.
+      if (e.key === 'Escape') { cancelApproach(); e.preventDefault(); }
       return;
     }
     if (e.key === 'Escape' && !$('share-popover').hidden) {
